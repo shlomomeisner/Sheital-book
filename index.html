@@ -267,8 +267,8 @@ function render(){
   const all=Object.values(S.sendouts).sort((a,b)=>(b.sent||'').localeCompare(a.sent||'')),op=all.filter(b=>(b.items||[]).some(i=>!i.back)),done=all.filter(b=>!op.includes(b));
   h+=`<div class="tools"><button class="btn" data-newout>+ Send wigs out</button></div>
   <h2>Out now</h2><div class="list">${op.map(outRow).join('')||'<div class="empty">Nothing is out right now</div>'}</div>
-  <h2>Workers</h2><div class="list">${Object.values(S.people).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>`<div class="row wk" style="cursor:default;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto"><input data-pp="${esc(p.id)}" data-k="name" value="${esc(p.name)}" aria-label="Name"><select data-pp="${esc(p.id)}" data-k="role" aria-label="Job">${ROLES.map(r=>`<option ${r===p.role?'selected':''}>${r}</option>`).join('')}</select><input type="tel" data-pp="${esc(p.id)}" data-k="phone" value="${esc(p.phone)}" placeholder="Phone" aria-label="Phone"><button class="chip" data-rmpp="${esc(p.id)}">×</button></div>`).join('')||'<div class="empty">Add your repair lady, colorist, stylist…</div>'}</div>
-  <div class="add wk" style="grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr) auto"><input id="ppn" placeholder="Name (e.g. Daphne)"><select id="ppr">${ROLES.map(r=>`<option>${r}</option>`).join('')}</select><input id="ppt" type="tel" placeholder="Phone"><button class="btn sm" data-addpp>Add</button></div>
+  <h2>Workers</h2><div class="list">${Object.values(S.people).sort((a,b)=>a.name.localeCompare(b.name)).map(p=>{const n=withPerson(p.id).length;return `<button class="row" data-ppo="${esc(p.id)}" style="grid-template-columns:auto minmax(0,1fr) auto"><div class="swatch">${esc(p.name.trim().slice(0,2).toUpperCase())}</div><div><div class="t">${esc(p.name)}</div><div class="m">${esc([p.role,p.phone].filter(Boolean).join(' · '))}</div></div><span class="pill ${n?'repair':''}">${n?n+' wig'+(n===1?'':'s')+' with her':'Nothing out'}</span></button>`}).join('')||'<div class="empty">Add your repair lady, colorist, stylist…</div>'}</div>
+  <div class="tools"><button class="btn ghost" data-ppo="new">+ Add worker</button></div>
   <h2>Came back</h2><div class="list">${done.slice(0,30).map(outRow).join('')||'<div class="empty">Nothing yet</div>'}</div>`;
  }
  if(view==='money'){
@@ -296,6 +296,13 @@ function field(k,label,val,type='text',opts,cls=''){
  return `<label class="${cls}">${label}<input name="${k}" type="${type}" value="${esc(val)}" ${type==='number'?'inputmode="decimal" step="any"':''}></label>`}
 const read=()=>{const o={};$('#sheet').querySelectorAll('[name]').forEach(e=>o[e.name]=e.type==='checkbox'?e.checked:e.value.trim());return o};
 const open=h=>{$('#sheet').innerHTML=h;$('#ov').classList.add('on');const f=$('#sheet').querySelector('input,select');if(f&&matchMedia('(min-width:600px)').matches)f.focus()};
+function withPerson(pid){const ids=new Set();openOut().filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach(i=>{if(!i.back)ids.add(i.wig||('x'+i.serial+i.code))}));Object.values(S.wigs).forEach(w=>{if(w.sentTo===pid&&!w.sentBack)ids.add(w.id)});return [...ids]}
+function editPerson(p){p=p||{id:uid(),name:'',role:'Repair lady',phone:''};const isNew=!S.people[p.id];
+ const ws=withPerson(p.id).map(id=>S.wigs[id]).filter(Boolean);
+ open(hd(isNew?'Add worker':p.name)+`<div class="grid">${field('name','Name',p.name,'text',0,'full')}${field('role','Job',p.role,0,ROLES)}${field('phone','Phone',p.phone,'tel')}</div>
+ ${p.phone?`<div class="sub" style="margin-top:8px">Call: <a href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a></div>`:''}
+ ${isNew?'':`<div class="sec"><h3>With her now (${ws.length})</h3><div class="list">${ws.map(wigRow).join('')||'<div class="sub">Nothing with her right now</div>'}</div></div>`}
+ <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-rmpp="${esc(p.id)}">Delete</button>`}<button class="btn" data-savepp="${esc(p.id)}">Save</button></div>`)}
 function outRow(b){const it=b.items||[],back=it.filter(i=>i.back).length,cost=it.reduce((a,i)=>a+num(i.cost),0),late=b.due&&b.due<today()&&back<it.length;
  return `<button class="row" data-out="${esc(b.id)}"><div class="swatch">${it.length}</div><div><div class="t">${esc(pname(b.person))}</div><div class="m">${esc(['Sent '+fdate(b.sent),b.due&&'due '+fdate(b.due),it.map(i=>i.serial||(S.wigs[i.wig]||{}).num).filter(Boolean).map(x=>'#'+x).join(' ')].filter(Boolean).join(' · '))}</div></div>
  <div class="money"><span class="pill ${back===it.length?'ready':late?'repair':''}">${back===it.length?'All back':late?'Late':back+'/'+it.length+' back'}</span>${cost?`<div class="m">${$$(cost)}${b.paidOut?' · paid':''}</div>`:''}</div></button>`}
@@ -445,8 +452,10 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(!bd.person){toast('Who is it going to?');return}bd.items=bd.items.filter(i=>i.wig||i.serial||i.code||i.work);if(!bd.items.length){toast('Add at least one wig');reOut();return}
   save('sendouts',bd);close();toast('Saved');bd=null;return}
  if(D.delout){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('sendouts',D.delout);close();return}
+ if(D.ppo){editPerson(D.ppo==='new'?null:S.people[D.ppo]);return}
+ if(D.savepp){const o=read();if(!o.name){toast('Type a name');return}save('people',{...(S.people[D.savepp]||{}),id:D.savepp,name:o.name,role:o.role,phone:o.phone});close();toast('Saved');return}
  if(D.addpp!==undefined){const n=$('#ppn').value.trim();if(!n){toast('Type a name');return}save('people',{id:uid(),name:n,role:$('#ppr').value,phone:$('#ppt').value.trim()});return}
- if(D.rmpp){if(b.textContent!=='Delete?'){b.textContent='Delete?';return}del('people',D.rmpp);return}
+ if(D.rmpp){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('people',D.rmpp);close();return}
  if(D.cpa!==undefined){const id=curClient(),amt=num($('#cpa').value);if(!amt){toast('Enter an amount');return}const wid=pickWig($('#cpay'));updWig(wid,w=>{w.payments=[...(w.payments||[]),{amt,method:$('#cpm').value,date:$('#cpd').value||today()}]});toast('Payment added');reClient(id);return}
  if(D.cpr){if(b.textContent!=='Remove?'){b.textContent='Remove?';return}const id=curClient();updWig(D.cpr,w=>w.payments.splice(+D.i,1));reClient(id);return}
  if(D.csa!==undefined){const id=curClient(),work=$('#csw').value.trim();if(!work){toast('Type the service');return}const wid=pickWig($('#csvc'));updWig(wid,w=>{w.repairs=[...(w.repairs||[]),{work,cost:num($('#csc').value),date:$('#csd').value||today(),done:false}];if(/repair|re-?knot|fix|lace|patch/i.test(work))w.status='In for repair'});toast('Service added');reClient(id);return}

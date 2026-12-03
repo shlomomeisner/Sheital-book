@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1327">
+<meta name="app-version" content="20261203-1330">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -113,6 +113,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .mt th{background:var(--champ);text-align:left;padding:10px 12px;font-size:13px;white-space:nowrap}.mt td{padding:12px;border-top:1px solid var(--line)}
 .mt .r{text-align:right;white-space:nowrap}.mt .nw{white-space:nowrap}.mt .neg{color:var(--rose)}.mt tbody tr{cursor:pointer}.mt tbody tr:hover{background:var(--bg)}.mt tfoot td{background:var(--champ)}
 .info{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.info .big{font-size:20px;font-weight:600;color:var(--rose)}.late{color:var(--rose)!important;font-weight:600}
+.slot.off{opacity:.55;border-style:dashed}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -291,7 +292,10 @@ function render(){
  }
  if(view==='book'){
   const taken={},sl=num(book().slot)||30;[...Object.values(S.appts),...Object.values(S.requests).map(r=>({...r,client:'',_req:1}))].filter(a=>a.date===bookDate&&!a.done).forEach(a=>{const st=toM(a.time),en=st+(num(a.mins)||sl);for(const x of slotsFor(bookDate)){const m=toM(x);if(m>=st&&m<en&&!taken[x])taken[x]=a}});
-  const slots=slotsFor(bookDate);
+  const open=slotsFor(bookDate),openSet=new Set(open),stp=num(book().slot)||30;
+  const st0=Math.min(8*60,open.length?toM(open[0]):8*60),en0=Math.max(21*60,open.length?toM(open[open.length-1])+stp:21*60);
+  const slots=[];for(let m=st0;m<en0;m+=stp)slots.push(pad(Math.floor(m/60))+':'+pad(m%60));
+  const dayAp=Object.values(S.appts).filter(a=>a.date===bookDate).sort((a,b)=>(a.time||'').localeCompare(b.time||''));
   calM=calM||bookDate.slice(0,7);const [cy,cm]=calM.split('-').map(Number),first=new Date(cy,cm-1,1),days=new Date(cy,cm,0).getDate(),lead=first.getDay();
   let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
   for(let d=1;d<=days;d++){const ds=calM+'-'+pad(d),ev=dayEvents(ds),c={};ev.forEach(e=>c[e.k]=(c[e.k]||0)+1);
@@ -304,11 +308,10 @@ function render(){
   ${ev.length?`<div class="list" style="margin-bottom:14px">${ev.map(e=>`<button class="row" ${e.out?`data-out="${esc(e.out)}"`:e.pp?`data-ppo="${esc(e.pp)}"`:`data-wig="${esc(e.wig)}"`} style="grid-template-columns:auto minmax(0,1fr)"><i class="dot ${e.k}" style="width:12px;height:12px"></i><span>${esc(e.t)}</span></button>`).join('')}</div>`:''}
   ${(rq=>rq.length?`<div class="list" style="margin-bottom:14px">${rq.map(reqRow).join('')}</div>`:'')(Object.values(S.requests).filter(r=>!r.status&&r.date===bookDate))}
   <div class="daybar"><button class="btn" data-new="appt">+ Book appointment</button><label>Go to day<input type="date" id="bd" value="${esc(bookDate)}"></label></div>
-  ${slots.length?'':`<div class="empty" style="margin-bottom:12px">Closed this day (change hours in Settings)</div>`}
+  <h2 style="margin-top:6px">Appointments (${dayAp.length})</h2><div class="list" style="margin-bottom:12px">${dayAp.map(a=>apptRow(a)).join('')||'<div class="empty">No appointments this day — tap a time below to book</div>'}</div>
+  ${open.length?'':`<div class="sub" style="margin-bottom:8px">Closed for online booking this day — you can still book any time below.</div>`}
   <div class="sub" style="margin-bottom:10px">${esc(fdate(bookDate))} — tap an open time to book it</div>
-  <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a._req?"r_"+a.id:a.id)}">${esc(ftime(t))}<small>${esc(a._req?a.name:client(a.client).name)}</small></button>`:`<button class="slot" data-slot="${t}">${esc(ftime(t))}<small>Open</small></button>`}).join('')}</div>`;
-  const odd=Object.values(S.appts).filter(a=>a.date===bookDate&&!slots.includes(a.time));
-  if(odd.length)h+=`<h2>Other times</h2><div class="list">${odd.map(a=>apptRow(a)).join('')}</div>`;
+  <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a._req?"r_"+a.id:a.id)}">${esc(ftime(t))}<small>${esc(a._req?a.name:client(a.client).name)}</small></button>`:`<button class="slot ${openSet.has(t)?'':'off'}" data-slot="${t}">${esc(ftime(t))}<small>${openSet.has(t)?'Open':'After hours'}</small></button>`}).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
  }
  if(view==='admin'){

@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1440">
+<meta name="app-version" content="20261203-1500">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -124,6 +124,8 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 @media(max-width:600px){.ord thead{display:none}.ord,.ord tbody,.ord tr,.ord td{display:block;width:100%}.ord tr{border-top:1px solid var(--line);padding:10px 14px}.ord td{border:0!important;padding:3px 0!important;text-align:right!important;display:flex;justify-content:space-between;gap:12px}.ord td::before{color:var(--mute);font-size:13px;text-align:left}.ord td:nth-child(1)::before{content:'Date'}.ord td:nth-child(2)::before{content:'Client'}.ord td:nth-child(3)::before{content:'Wig brand'}.ord td:nth-child(4)::before{content:'Code'}.ord td:nth-child(5)::before{content:'Services'}.ord td:nth-child(6)::before{content:'Total'}.ord td:nth-child(7)::before{content:'Deposit'}.ord td:nth-child(8)::before{content:'Balance'}.ord td[colspan]::before{content:none}}
 .ord .owe{color:var(--rose)}.ord .paid{color:var(--ok)}.ord tbody tr{cursor:pointer}
 .pl{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto!important;margin-top:6px}
+.rbadge{display:table;margin:4px 0;background:light-dark(#fde6d2,#4a2e17);color:var(--warn);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:600}.rbadge.back{background:light-dark(#dcf1e4,#173a28);color:var(--ok)}
+.match{background:light-dark(#dcf1e4,#173a28);color:var(--ok);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -245,6 +247,15 @@ const ROLES=['Repair lady','Colorist','Hairstylist','Other'];
 const person=id=>S.people[id]||{name:'(someone)',role:''};
 const pname=id=>{const p=person(id);return p.name+(p.role?' ('+p.role+')':'')};
 const openOut=()=>Object.values(S.sendouts).filter(b=>(b.items||[]).some(i=>!i.back));
+function outItem(wid){for(const b of openOut()){const it=(b.items||[]).find(i=>i.wig===wid&&!i.back);if(it)return{b,it}}return null}
+const findSerial=v=>{v=String(v||'').trim().toLowerCase();if(!v)return null;const W=Object.values(S.wigs);return W.find(w=>String(w.serial||'').toLowerCase()===v)||W.find(w=>String(w.num||'').toLowerCase()===v)||null};
+function repairBadge(w){const o=outItem(w.id);if(o)return `<div class="rbadge">🔧 At ${esc(person(o.b.person).name)}${person(o.b.person).role?' ('+esc(person(o.b.person).role)+')':''} since ${esc(fdate(o.b.sent))}${o.it.work?' · '+esc(o.it.work):''}${num(o.it.cost)?' · '+$$(num(o.it.cost)):''}${o.b.due?' · due '+esc(fdate(o.b.due)):''}</div>`;
+ if(w.sentTo&&!w.sentBack)return `<div class="rbadge">🔧 At ${esc(person(w.sentTo).name)}${(w.doing||[]).length?' · '+esc(w.doing.join(', ')):''}</div>`;
+ const last=Object.values(S.sendouts).flatMap(b=>(b.items||[]).filter(i=>i.wig===w.id&&i.back).map(i=>({b,i}))).sort((a,b)=>(b.i.backDate||'').localeCompare(a.i.backDate||''))[0];
+ return last?`<div class="rbadge back">✓ Back from ${esc(person(last.b.person).name)} ${esc(fdate(last.i.backDate))}${last.i.work?' · '+esc(last.i.work):''}</div>`:''}
+function syncWigStatus(bb){(bb.items||[]).forEach(i=>{if(!i.wig||!S.wigs[i.wig])return;const w=S.wigs[i.wig];
+ if(!i.back&&w.status!=='In for repair')updWig(i.wig,x=>{x.prevStatus=x.status;x.status='In for repair';x.where='At '+person(bb.person).name});
+ else if(i.back&&w.status==='In for repair'&&!outItem(i.wig))updWig(i.wig,x=>{x.status=x.client?'Ready for pickup':'In stock';x.where=x.client?'In shop':'In shop'})})}
 function outFor(wid){for(const b of openOut())for(const i of b.items||[])if(i.wig===wid&&!i.back)return b;return null}
 const ATYPES=['Consultation','Fitting','Pickup','Wash & set','Repair drop-off','Repair pickup','Other'];
 const METHODS=['Cash','Card','Zelle','Check','Other'];
@@ -269,7 +280,7 @@ const upcoming=()=>Object.values(S.appts).filter(a=>!a.done&&a.date>=today()).so
 function wigRow(w){const t=total(w),p=paid(w),l=t-p,pc=t>0?Math.min(100,p/t*100):0;
  return `<button class="row" data-wig="${esc(w.id)}"><div class="swatch">${esc((w.num||'#').toString().slice(0,4))}</div>
  <div><div class="t">${esc(w.client?client(w.client).name:'In stock')} · ${esc(w.line?w.line+' ':'')}${esc(w.type||'Wig')}</div><div class="m">${esc([w.company,w.color&&'Color '+w.color+(w.shade?' ('+w.shade+')':''),w.length,(o=>o?'With '+pname(o.person):(w.sentTo&&!w.sentBack)?'With '+person(w.sentTo).name:w.where)(outFor(w.id))].filter(Boolean).join(' · '))}</div>
- <div style="margin-top:4px"><span class="pill ${pillCls(w.status)}">${esc(w.status||'—')}</span></div></div>
+ <div style="margin-top:4px"><span class="pill ${pillCls(w.status)}">${esc(w.status||'—')}</span></div>${repairBadge(w)}</div>
  <div class="money">${!w.client?`<div><b>${$$(num(w.price))}</b></div><div class="m">${esc(w.status||'')}</div>`:l>0.5?`<div class="left">${$$(l)} left</div>`:`<div class="paid">Paid</div>`}${w.client?`<div class="m">of ${$$(t)}</div>`:''}</div>
  <div class="bar"><i style="width:${pc}%"></i></div></button>`}
 function apptRow(a,showDate){const c=client(a.client);
@@ -351,7 +362,7 @@ function render(){
   h+=`<div class="tools"><input id="oq" placeholder="Search name, brand, code…" value="${esc(oq)}" inputmode="search"><button class="btn" data-neword>+ New order</button><button class="btn ghost" data-prices>Price list</button></div>
   <div class="stats"><div class="stat"><b>${ords.length}</b><span>Orders</span></div><div class="stat"><b>${$$(sum(total))}</b><span>Total</span></div><div class="stat"><b>${$$(sum(w=>paid(w)))}</b><span>Paid</span></div><div class="stat money"><b>${$$(sum(owes))}</b><span>Balance owed</span></div></div>
   <div class="scroll" style="margin-top:14px"><table class="mt stack ord"><thead><tr><th>Date</th><th>Client</th><th>Wig brand</th><th>Code</th><th>Services</th><th class="r">Total</th><th class="r">Deposit</th><th class="r">Balance</th></tr></thead><tbody>
-  ${ords.map(w=>{const l=left(w);return `<tr data-ord="${esc(w.id)}"><td class="nw">${esc(fdate(w.bought))}</td><td><b>${esc(client(w.client).name)}</b></td><td>${esc(w.line||'')}</td><td>${esc(w.color||'')}</td><td>${esc(svcNames(w))}</td><td class="r">${$$(total(w))}</td><td class="r">${$$(num(w.deposit))}</td><td class="r"><b class="${l>0.5?'owe':'paid'}">${l>0.5?$$(l):l<-0.5?'Credit '+$$(-l):'Paid'}</b></td></tr>`}).join('')||`<tr><td colspan="8" class="sub" style="padding:20px">${ql?'Nothing found':'No orders yet — tap + New order'}</td></tr>`}
+  ${ords.map(w=>{const l=left(w);return `<tr data-ord="${esc(w.id)}"><td class="nw">${esc(fdate(w.bought))}</td><td><b>${esc(client(w.client).name)}</b>${repairBadge(w)}</td><td>${esc(w.line||'')}</td><td>${esc(w.color||'')}</td><td>${esc(svcNames(w))}</td><td class="r">${$$(total(w))}</td><td class="r">${$$(num(w.deposit))}</td><td class="r"><b class="${l>0.5?'owe':'paid'}">${l>0.5?$$(l):l<-0.5?'Credit '+$$(-l):'Paid'}</b></td></tr>`}).join('')||`<tr><td colspan="8" class="sub" style="padding:20px">${ql?'Nothing found':'No orders yet — tap + New order'}</td></tr>`}
   </tbody></table></div>`;
  }
  if(view==='admin'){
@@ -482,7 +493,8 @@ function editOut(b){bd=b?JSON.parse(JSON.stringify(b)):{id:uid(),person:'',sent:
  <div class="sec"><h3>Wigs (${d.items.length})</h3><div class="sub" style="margin-bottom:8px">One box per wig. Pick it from the book or just type the serial number and color code.</div>
  ${d.items.map((i,k)=>`<div class="item"><div class="ih"><b>Wig ${k+1}</b><span style="display:flex;gap:6px"><button class="chip ${i.back?'on':''}" data-ib="${k}">${i.back?'Back ✓':'Still out'}</button><button class="chip" data-irm="${k}">×</button></span></div>
  <div class="grid"><label class="full">From the book<select data-bi="${k}" data-k="wig">${wo.map(([v,t])=>`<option value="${esc(v)}" ${v===i.wig?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
- <label>Serial #<input data-bi="${k}" data-k="serial" value="${esc(i.serial)}"></label><label>Color code<input data-bi="${k}" data-k="code" value="${esc(i.code)}"></label>
+ <label>Serial #<input data-bi="${k}" data-k="serial" value="${esc(i.serial)}" placeholder="type serial — finds the client"></label><label>Color code<input data-bi="${k}" data-k="code" value="${esc(i.code)}"></label>
+ ${i.wig&&S.wigs[i.wig]?`<div class="full match">✓ ${esc(S.wigs[i.wig].client?client(S.wigs[i.wig].client).name+'’s wig':'Wig in stock')} — ${esc(wdesc(S.wigs[i.wig]))}</div>`:i.serial?'<div class="full sub">Not in the book — will be tracked by serial only</div>':''}
  <label>What to do<input data-bi="${k}" data-k="work" value="${esc(i.work)}" list="svc3" placeholder="e.g. color, re-knot, set"></label><label>Cost ($)<input type="number" inputmode="decimal" data-bi="${k}" data-k="cost" value="${esc(i.cost)}"></label></div></div>`).join('')}
  <datalist id="svc3">${Object.values(S.services).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>
  <div class="tools"><button class="btn ghost sm" data-iadd>+ Add another wig</button><button class="btn ghost sm" data-iall>Mark all back</button></div></div>
@@ -501,11 +513,11 @@ function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client)
  const has=n=>(d.repairs||[]).find(r=>r.work===n);
  const grp=([c,lab])=>{const L=svcOf(c);return `<div class="sec"><div class="hd" style="margin:0 0 6px"><h3>${lab}</h3></div>${L.length?`<div class="opts">${L.map(v=>{const r=has(v.name);return `<button type="button" class="opt ${r?'on':''}" data-otog="${esc(v.name)}" data-p="${esc(num(v.price))}" data-c="${c}"><span class="ck">${r?'✓':''}</span><span>${esc(v.name)}</span><b>${$$(r?num(r.cost):num(v.price))}</b></button>`}).join('')}</div>`:`<div class="sub">No ${lab.toLowerCase()} yet. <button class="chip" data-prices>Add them to the price list</button></div>`}</div>`};
  const others=(d.repairs||[]).filter(r=>!Object.values(S.services).some(v=>v.name===r.work&&(v.cat==='Color'||v.cat==='Cap')));
- open(hd(isNew?'New order':'Order · '+cn)+`<div class="grid">
+ open(hd(isNew?'New order':'Order · '+cn)+`${isNew?'':repairBadge(d)}<div class="grid">
  <label class="full">Client name<input id="o_c" list="o_cl" value="${esc(cn)}" placeholder="Type the client's name" autocomplete="off"><datalist id="o_cl">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
  <label>Date<input id="o_d" type="date" value="${esc(d.bought||today())}"></label>
  <label>Wig brand<input id="o_b" list="o_bl" value="${esc(d.line||'')}" placeholder="e.g. Delia"><datalist id="o_bl">${lines().map(l=>`<option value="${esc(l)}">`).join('')}</datalist></label>
- <label>Wig code<input id="o_k" value="${esc(d.color||'')}" placeholder="e.g. 42"></label>
+ <label>Wig code<input id="o_k" value="${esc(d.color||'')}" placeholder="e.g. 42"></label><label>Serial #<input id="o_s" value="${esc(d.serial||'')}" placeholder="from the wig's tag"></label>
  <label>Wig price ($)<input id="o_p" type="number" inputmode="decimal" value="${esc(d.price||'')}" placeholder="0"></label></div>
  ${CATS.map(grp).join('')}
  ${others.length?`<div class="sec"><h3>Other services</h3>${others.map(r=>`<div class="mini"><span>${esc(r.work)}</span><b>${$$(num(r.cost))}</b></div>`).join('')}</div>`:''}
@@ -515,7 +527,7 @@ function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client)
  <div class="balbig ${bal>0.5?'owe':''}"><span>Balance</span><b id="t_b">${bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full'}</b></div>
  ${isNew?'':`<div class="sec"><h3>Add a payment</h3><div class="add" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><input id="o_pa" type="number" inputmode="decimal" placeholder="Amount"><select id="o_pm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn sm" data-opay>Add</button></div></div>`}
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-odel="${esc(d.id)}">Delete</button>`}<button class="btn" data-osave>Save</button></div>`)}
-function keepOrder(){const g=id=>{const e=$('#'+id);return e?e.value:''};od._cname=g('o_c').trim();od.bought=g('o_d')||today();od.line=g('o_b').trim();od.color=g('o_k').trim();od.price=num(g('o_p'));od.deposit=num(g('o_dep'));od.depMethod=g('o_dm')||'Cash'}
+function keepOrder(){const g=id=>{const e=$('#'+id);return e?e.value:''};od._cname=g('o_c').trim();od.bought=g('o_d')||today();od.line=g('o_b').trim();od.color=g('o_k').trim();od.serial=g('o_s').trim();od.price=num(g('o_p'));od.deposit=num(g('o_dep'));od.depMethod=g('o_dm')||'Cash'}
 function liveOrder(){if(!od||!$('#o_p'))return;const svT=(od.repairs||[]).reduce((a,r)=>a+num(r.cost),0),p=num($('#o_p').value),tot=p+svT,pay=(od.payments||[]).reduce((a,x)=>a+num(x.amt),0),bal=tot-num($('#o_dep').value)-pay;
  $('#t_w').textContent=$$(p);$('#t_t').textContent=$$(tot);$('#t_b').textContent=bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full';$('#t_b').parentElement.classList.toggle('owe',bal>0.5)}
 function priceList(back){open(hd('Price list')+`<div class="sub" style="margin-bottom:10px">Your color jobs and cap services with their prices. Changes save as you type.</div>
@@ -574,7 +586,7 @@ function clientMoney(c,cw){
  const svcs=cw.flatMap(w=>(w.repairs||[]).map((r,i)=>({r,i,w}))).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
  const wsel=id=>cw.length>1?`<select class="cw">${cw.map(w=>`<option value="${esc(w.id)}" ${w.id===id?'selected':''}>${esc(wl(w))}</option>`).join('')}</select>`:'';
  return `<div class="sum" id="csum">${sumHtml(cw)}</div>
- <div class="sec"><h3>Each wig</h3>${cw.map(w=>{const other=(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);return `<div class="wtot"><button class="lnk" data-wig="${esc(w.id)}">${esc(wl(w))} ›</button>
+ <div class="sec"><h3>Each wig</h3>${cw.map(w=>{const other=(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);return `<div class="wtot"><button class="lnk" data-wig="${esc(w.id)}">${esc(wl(w))} ›</button>${repairBadge(w)}
  <div class="tdb" style="margin-bottom:8px"><label>Wig #<input data-cw="${esc(w.id)}" data-k="num" value="${esc(w.num||'')}"></label><label>Serial #<input data-cw="${esc(w.id)}" data-k="serial" value="${esc(w.serial||'')}"></label><label>Company<input data-cw="${esc(w.id)}" data-k="company" value="${esc(w.company||'')}"></label><label>Color code<input data-cw="${esc(w.id)}" data-k="color" value="${esc(w.color||'')}"></label></div>
  <div class="tdb"><label>Total $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="price" value="${esc(w.price||'')}" placeholder="0"></label>
  <label>Deposit $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="deposit" value="${esc(w.deposit||'')}" placeholder="0"></label>
@@ -671,6 +683,7 @@ document.addEventListener('change',e=>{if(e.target.name==='line'){const n=e.targ
 document.addEventListener('change',e=>{if(view==='admin'&&e.target.closest('main')&&['bzn','bzp','bza','bslot','bopen','bauto'].includes(e.target.id)||e.target.matches('[data-hon],[data-ho],[data-hc]'))saveSettings()});
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-ord]');if(tr&&S.wigs[tr.dataset.ord])editOrder(S.wigs[tr.dataset.ord])});
 document.addEventListener('input',e=>{if(['o_p','o_dep'].includes(e.target.id))liveOrder();if(e.target.id==='oq'){oq=e.target.value;render()}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bi===undefined||t.dataset.k!=='serial'||!bd)return;const i=bd.items[+t.dataset.bi],w=findSerial(t.value);i.wig=w?w.id:'';if(w){i.code=i.code||w.color||''}reOut()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -730,12 +743,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.iall!==undefined){bd.items.forEach(i=>{if(!i.back){i.back=true;i.backDate=today()}});reOut();return}
  if(D.saveout!==undefined){keepOut();if(bd.person==='__new'){const n=$('#npn').value.trim();if(!n){toast('Type her name');return}const p={id:uid(),name:n,role:$('#npr').value};save('people',p);bd.person=p.id}delete bd._nn;delete bd._nr;
   if(!bd.person){toast('Who is it going to?');return}bd.items=bd.items.filter(i=>i.wig||i.serial||i.code||i.work);if(!bd.items.length){toast('Add at least one wig');reOut();return}
-  save('sendouts',bd);close();toast('Saved');bd=null;return}
+  bd.items.forEach(i=>{if(!i.wig&&i.serial){const w=findSerial(i.serial);if(w)i.wig=w.id}});const sv=bd;save('sendouts',sv);syncWigStatus(sv);close();toast('Saved');bd=null;return}
  if(D.delout){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('sendouts',D.delout);close();return}
  if(D.ppo){D.ppo==='new'?editPerson(null):viewPerson(D.ppo);return}
  if(D.ppedit){editPerson(S.people[D.ppedit]);return}
  if(D.sendto){editOut();bd.person=D.sendto;const s=$('#sheet [name=person]');if(s)s.value=D.sendto;return}
- if(D.iback!==undefined&&(D.iback||D.iw)){const pid=($('#sheet [data-pid]')||{}).dataset?.pid;if(D.iback){const bb=JSON.parse(JSON.stringify(S.sendouts[D.iback]));const it=bb.items[+D.ik];it.back=true;it.backDate=today();save('sendouts',bb)}else updWig(D.iw,x=>x.sentBack=true);toast('Marked back');if(pid)setTimeout(()=>viewPerson(pid),50);return}
+ if(D.iback!==undefined&&(D.iback||D.iw)){const pid=($('#sheet [data-pid]')||{}).dataset?.pid;if(D.iback){const bb=JSON.parse(JSON.stringify(S.sendouts[D.iback]));const it=bb.items[+D.ik];it.back=true;it.backDate=today();save('sendouts',bb);syncWigStatus(bb)}else updWig(D.iw,x=>x.sentBack=true);toast('Marked back');if(pid)setTimeout(()=>viewPerson(pid),50);return}
  if(D.savepp){const o=read();if(!o.name){toast('Type a name');return}save('people',{...(S.people[D.savepp]||{}),id:D.savepp,name:o.name,role:o.role,phone:o.phone});toast('Saved');viewPerson(D.savepp);return}
  if(D.addpp!==undefined){const n=$('#ppn').value.trim();if(!n){toast('Type a name');return}save('people',{id:uid(),name:n,role:$('#ppr').value,phone:$('#ppt').value.trim()});return}
  if(D.rmpp){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('people',D.rmpp);close();return}

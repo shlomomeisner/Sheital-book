@@ -2,6 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta name="app-version" content="20261203-1327">
+<meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -689,6 +691,9 @@ $('#out').addEventListener('click',()=>db&&db.signOut());
 document.addEventListener('click',e=>{if(e.target.id!=='bk')return;const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sheitel-book-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup saved to Files')});
 document.addEventListener('change',async e=>{if(e.target.id!=='rs'||!e.target.files[0])return;try{const d=JSON.parse(await e.target.files[0].text());for(const k in S)S[k]=d[k]||{};local();render();toast('Restored')}catch(err){toast('That file is not a backup')}});
 startSync();
+{const mine=(document.querySelector('meta[name=app-version]')||{}).content;
+ const check=async()=>{try{const r=await fetch(location.pathname+'?check='+Date.now(),{cache:'no-store'});const t=await r.text();const m=t.match(/name="app-version" content="([^"]+)"/);if(m&&mine&&m[1]!==mine){if(!document.querySelector('#ov.on')){location.replace(location.pathname+'?v='+m[1])}else{$('#note').innerHTML='A new version is ready. <button class="chip" onclick="location.replace(location.pathname+\'?v='+m[1]+'\')">Update now</button>'}}}catch(e){}};
+ check();setInterval(check,5*60*1000);document.addEventListener('visibilitychange',()=>{if(!document.hidden)check()})}
 }
 </script>
 </body>

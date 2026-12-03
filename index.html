@@ -89,6 +89,15 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .mini{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:center}
 .mini:last-child{border:0}.pe{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto;margin:0 0 6px}@media(max-width:520px){.pe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:520px){.wk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+.calhd{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:18px 0 10px}.calhd .chip{font-size:22px;width:48px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}.cw{text-align:center;font-size:12px;color:var(--mute);font-weight:600;padding:4px 0}
+.cday{border:1px solid var(--line);background:var(--card);border-radius:10px;min-height:64px;padding:4px;display:flex;flex-direction:column;align-items:flex-start;gap:4px;cursor:pointer;color:var(--ink);font:inherit}
+.cday .dn{font-weight:600;font-size:14px}.cday.tod .dn{color:var(--rose)}.cday.sel{outline:2px solid var(--rose);outline-offset:-1px}
+.dots{display:flex;flex-wrap:wrap;gap:3px}.dot{display:inline-grid;place-items:center;min-width:10px;height:10px;border-radius:999px;font:700 9px Figtree;color:#fff;font-style:normal;padding:0 2px}
+.dot.appt{background:var(--rose)}.dot.out{background:#7a5bc4}.dot.due{background:var(--warn)}.dot.ready{background:var(--ok)}
+.cday .dot{height:16px;min-width:16px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--mute);margin-top:10px}.legend span{display:flex;gap:5px;align-items:center}
+@media(min-width:700px){.cday{min-height:84px}}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 .sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -124,7 +133,7 @@ table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
   <button data-v="today" class="on">Today</button>
   <button data-v="wigs">Wigs</button>
   <button data-v="clients">Clients</button>
-  <button data-v="book">Book</button>
+  <button data-v="book">Calendar</button>
   <button data-v="sheet">Sheet</button>
   <button data-v="out">Sent out</button>
   <button data-v="money">Money</button>
@@ -153,7 +162,13 @@ const WHERE=['In shop','With client','At manufacturer','At stylist','Other'];
 const TYPES=['Sheitel','Fall','Band fall','Topper','Other'];
 const DOING=['Full Color','Highlights','Lowlights','Rooting','Baby hair','Cap extension'];
 const MYPEOPLE=['Irene','Dafna','Deborah b','Devorah w','Miri'];
-let shFilter='All';
+let shFilter='All',calM=null;
+function dayEvents(d){const ev=[];
+ Object.values(S.appts).filter(a=>a.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||'')).forEach(a=>ev.push({k:'appt',t:ftime(a.time)+' '+client(a.client).name+(a.type?' · '+a.type:''),id:a.id,done:a.done}));
+ Object.values(S.sendouts).forEach(b=>{const n=(b.items||[]).length;if(b.sent===d)ev.push({k:'out',t:'Sent '+n+' wig'+(n===1?'':'s')+' to '+person(b.person).name,out:b.id});const open=(b.items||[]).filter(i=>!i.back).length;if(b.due===d&&open)ev.push({k:'due',t:'Due back from '+person(b.person).name+' ('+open+')',out:b.id})});
+ const g={};Object.values(S.wigs).filter(w=>w.sentDate===d&&w.sentTo).forEach(w=>{(g[w.sentTo]=g[w.sentTo]||[]).push(w)});Object.entries(g).forEach(([pid,ws])=>ev.push({k:'out',t:'Sent to '+person(pid).name+': '+ws.map(w=>(w.num?'#'+w.num:'')+' '+client(w.client).name).join(', '),pp:pid}));
+ Object.values(S.wigs).filter(w=>w.due===d&&!['With client'].includes(w.status)).forEach(w=>ev.push({k:'ready',t:'Ready by: '+(w.num?'#'+w.num+' ':'')+client(w.client).name,wig:w.id}));
+ return ev}
 const doingOpts=()=>[...new Set([...DOING,...Object.values(S.services).map(v=>v.name),...Object.values(S.wigs).flatMap(w=>w.doing||[])])];
 function csvOut(rows){return rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\n')}
 const ROLES=['Repair lady','Colorist','Hairstylist','Other'];
@@ -233,7 +248,17 @@ function render(){
  if(view==='book'){
   const taken={};Object.values(S.appts).filter(a=>a.date===bookDate).forEach(a=>taken[a.time]=a);
   const slots=[];for(let m=9*60;m<=20*60;m+=30)slots.push(pad(Math.floor(m/60))+':'+pad(m%60));
-  h+=`<div class="tools"><label style="flex:1 1 200px">Day<input type="date" id="bd" value="${esc(bookDate)}"></label><button class="btn" data-new="appt">+ Book appointment</button></div>
+  calM=calM||bookDate.slice(0,7);const [cy,cm]=calM.split('-').map(Number),first=new Date(cy,cm-1,1),days=new Date(cy,cm,0).getDate(),lead=first.getDay();
+  let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
+  for(let d=1;d<=days;d++){const ds=calM+'-'+pad(d),ev=dayEvents(ds),c={};ev.forEach(e=>c[e.k]=(c[e.k]||0)+1);
+   cells+=`<button class="cday ${ds===bookDate?'sel':''} ${ds===today()?'tod':''}" data-cd="${ds}"><span class="dn">${d}</span><span class="dots">${['appt','out','due','ready'].filter(k=>c[k]).map(k=>`<i class="dot ${k}">${c[k]>1?c[k]:''}</i>`).join('')}</span></button>`}
+  const ev=dayEvents(bookDate).filter(e=>e.k!=='appt');
+  h+=`<div class="calhd"><button class="chip" data-cm="-1" aria-label="Previous month">‹</button><h2 style="margin:0">${esc(first.toLocaleDateString(undefined,{month:'long',year:'numeric'}))}</h2><button class="chip" data-cm="1" aria-label="Next month">›</button></div>
+  <div class="cal">${['S','M','T','W','T','F','S'].map(x=>`<div class="cw">${x}</div>`).join('')}${cells}</div>
+  <div class="legend"><span><i class="dot appt"></i>Appointment</span><span><i class="dot out"></i>Sent out</span><span><i class="dot due"></i>Due back</span><span><i class="dot ready"></i>Wig ready by</span></div>
+  <h2>${esc(fdate(bookDate))}</h2>
+  ${ev.length?`<div class="list" style="margin-bottom:14px">${ev.map(e=>`<button class="row" ${e.out?`data-out="${esc(e.out)}"`:e.pp?`data-ppo="${esc(e.pp)}"`:`data-wig="${esc(e.wig)}"`} style="grid-template-columns:auto minmax(0,1fr)"><i class="dot ${e.k}" style="width:12px;height:12px"></i><span>${esc(e.t)}</span></button>`).join('')}</div>`:''}
+  <div class="tools"><label style="flex:1 1 200px">Go to day<input type="date" id="bd" value="${esc(bookDate)}"></label><button class="btn" data-new="appt">+ Book appointment</button></div>
   <div class="sub" style="margin-bottom:10px">${esc(fdate(bookDate))} — tap an open time to book it</div>
   <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a.id)}">${esc(ftime(t))}<small>${esc(client(a.client).name)}</small></button>`:`<button class="slot" data-slot="${t}">${esc(ftime(t))}<small>Open</small></button>`}).join('')}</div>`;
   const odd=Object.values(S.appts).filter(a=>a.date===bookDate&&!slots.includes(a.time));
@@ -405,7 +430,7 @@ function editAppt(a,pre={}){a=a||{id:uid(),date:bookDate||today(),time:'10:00',t
 
 document.addEventListener('change',e=>{if(e.target.name==='client'){const n=$('#nc');if(n)n.style.display=e.target.value==='__new'?'grid':'none'}
  if(e.target.name==='company'){const co=e.target.value.trim(),l=$('#ccs');if(l)l.innerHTML=[...new Set(Object.values(S.wigs).filter(w=>!co||w.company===co).map(w=>w.color).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('')}
- if(e.target.id==='bd'){bookDate=e.target.value||today();render()}
+ if(e.target.id==='bd'){bookDate=e.target.value||today();calM=bookDate.slice(0,7);render()}
  if(draft&&$('#ov').classList.contains('on')&&['price','status'].includes(e.target.name)){keepDraft();if(e.target.name==='price'){const d=draft,sm=$('#sheet .sum');if(sm)sm.innerHTML=`<div>Price + services<b>${$$(total(d))}</b></div><div>Paid<b>${$$(paid(d))}</b></div><div class="r">Left to pay<b>${$$(Math.max(0,left(d)))}</b></div>`}}});
 document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}
  if(e.target.id==='rw'){const v=Object.values(S.services).find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase());if(v)$('#rc').value=v.price}});
@@ -436,6 +461,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.close!==undefined){close();return}
  if(D.go){if(D.go==='book'){view='book';bookDate=today()}else{view='wigs';wigFilter=D.go}render();return}
  if(D.f){wigFilter=D.f;render();return}
+ if(D.cd){bookDate=D.cd;render();return}
+ if(D.cm){const [y,m]=calM.split('-').map(Number),d=new Date(y,m-1+(+D.cm),1);calM=d.getFullYear()+'-'+pad(d.getMonth()+1);render();return}
  if(D.shf){shFilter=D.shf;render();return}
  if(D.shadd!==undefined){save('wigs',{id:uid(),client:'',status:'In stock',where:'In shop',type:'Sheitel',bought:today(),sentDate:today(),sentTo:shFilter!=='All'&&shFilter!=='none'?shFilter:'',payments:[],repairs:[],doing:[]});return}
  if(D.seedpp!==undefined){MYPEOPLE.forEach(n=>save('people',{id:uid(),name:n,role:'Other'}));toast('Names added');return}

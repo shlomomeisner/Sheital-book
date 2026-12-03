@@ -89,6 +89,17 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .mini{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:center}
 .mini:last-child{border:0}.pe{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto;margin:0 0 6px}@media(max-width:520px){.pe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 @media(max-width:520px){.wk{grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}}
+.sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
+table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
+.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
+.sheet td{border-top:1px solid var(--line);padding:6px;vertical-align:middle}
+.sheet input:not([type=checkbox]),.sheet select{min-height:38px;padding:6px 8px;font-size:15px;border-color:transparent;background:transparent}
+.sheet input:focus,.sheet select:focus{border-color:var(--rose);background:var(--bg)}
+.sheet select{min-width:130px}.sheet [data-k=cname]{min-width:140px}.sheet [data-k=cphone]{min-width:130px}.sheet [data-k=sentDate]{min-width:150px}
+.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-right:12px}.sheet .bal.owe{color:var(--rose)}
+.dd summary{list-style:none;cursor:pointer;min-height:38px;display:flex;flex-wrap:wrap;gap:4px;align-items:center;min-width:170px}.dd summary::-webkit-details-marker{display:none}
+.tag{background:light-dark(#f3dbe5,#4a2738);color:var(--ink);border-radius:999px;padding:3px 10px;font-size:13px;white-space:nowrap}
+.ddp{display:flex;flex-wrap:wrap;gap:6px;padding:8px 0;max-width:320px}.ddp .chip{min-height:34px;padding:4px 10px;font-size:13px}.ddp input{min-height:34px;font-size:14px}
 .item{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}.ih{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
 .mini .paid{color:var(--ok);font-weight:600}
 .add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:8px}
@@ -114,6 +125,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
   <button data-v="wigs">Wigs</button>
   <button data-v="clients">Clients</button>
   <button data-v="book">Book</button>
+  <button data-v="sheet">Sheet</button>
   <button data-v="out">Sent out</button>
   <button data-v="money">Money</button>
 </nav>
@@ -139,6 +151,11 @@ const ftime=t=>{if(!t)return'';let[h,m]=t.split(':').map(Number);const ap=h>=12?
 const STATUS=['Ordered','In stock','Being styled','Ready for pickup','With client','In for repair'];
 const WHERE=['In shop','With client','At manufacturer','At stylist','Other'];
 const TYPES=['Sheitel','Fall','Band fall','Topper','Other'];
+const DOING=['Full Color','Highlights','Lowlights','Rooting','Baby hair','Cap extension'];
+const MYPEOPLE=['Irene','Dafna','Deborah b','Devorah w','Miri'];
+let shFilter='All';
+const doingOpts=()=>[...new Set([...DOING,...Object.values(S.services).map(v=>v.name),...Object.values(S.wigs).flatMap(w=>w.doing||[])])];
+function csvOut(rows){return rows.map(r=>r.map(c=>{c=String(c??'');return /[",\n]/.test(c)?'"'+c.replace(/"/g,'""')+'"':c}).join(',')).join('\n')}
 const ROLES=['Repair lady','Colorist','Hairstylist','Other'];
 const person=id=>S.people[id]||{name:'(someone)',role:''};
 const pname=id=>{const p=person(id);return p.name+(p.role?' ('+p.role+')':'')};
@@ -155,7 +172,7 @@ async function del(col,id){delete S[col][id];render();if(db){try{await db.del(co
 
 const client=id=>S.clients[id]||{name:'(no client)'};
 const repCost=w=>(w.repairs||[]).reduce((a,r)=>a+num(r.cost),0);
-const paid=w=>(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);
+const paid=w=>num(w.deposit)+(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);
 const total=w=>num(w.price)+repCost(w);
 const left=w=>total(w)-paid(w);
 const pillCls=s=>s==='In for repair'?'repair':s==='Ready for pickup'?'ready':'';
@@ -164,7 +181,7 @@ const upcoming=()=>Object.values(S.appts).filter(a=>!a.done&&a.date>=today()).so
 
 function wigRow(w){const t=total(w),p=paid(w),l=t-p,pc=t>0?Math.min(100,p/t*100):0;
  return `<button class="row" data-wig="${esc(w.id)}"><div class="swatch">${esc((w.num||'#').toString().slice(0,4))}</div>
- <div><div class="t">${esc(client(w.client).name)} · ${esc(w.type||'Wig')}</div><div class="m">${esc([w.company,w.color&&'Color '+w.color+(w.shade?' ('+w.shade+')':''),w.length,(o=>o?'With '+pname(o.person):w.where)(outFor(w.id))].filter(Boolean).join(' · '))}</div>
+ <div><div class="t">${esc(client(w.client).name)} · ${esc(w.type||'Wig')}</div><div class="m">${esc([w.company,w.color&&'Color '+w.color+(w.shade?' ('+w.shade+')':''),w.length,(o=>o?'With '+pname(o.person):(w.sentTo&&!w.sentBack)?'With '+person(w.sentTo).name:w.where)(outFor(w.id))].filter(Boolean).join(' · '))}</div>
  <div style="margin-top:4px"><span class="pill ${pillCls(w.status)}">${esc(w.status||'—')}</span></div></div>
  <div class="money">${l>0.5?`<div class="left">${$$(l)} left</div>`:`<div class="paid">Paid</div>`}<div class="m">of ${$$(t)}</div></div>
  <div class="bar"><i style="width:${pc}%"></i></div></button>`}
@@ -222,6 +239,29 @@ function render(){
   const odd=Object.values(S.appts).filter(a=>a.date===bookDate&&!slots.includes(a.time));
   if(odd.length)h+=`<h2>Other times</h2><div class="list">${odd.map(a=>apptRow(a)).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
+ }
+ if(view==='sheet'){
+  const ppl=Object.values(S.people).sort((a,b)=>a.name.localeCompare(b.name));
+  const rows=Object.values(S.wigs).filter(w=>shFilter==='All'||(shFilter==='none'?!w.sentTo:w.sentTo===shFilter)).sort((a,b)=>(b.sentDate||b.bought||'').localeCompare(a.sentDate||a.bought||''));
+  const opts=doingOpts();
+  h+=`<div class="tools"><button class="btn" data-shadd>+ Add row</button><button class="btn ghost" data-csv>Download for Excel</button>${ppl.length?'':`<button class="btn ghost" data-seedpp>Add ${MYPEOPLE.join(', ')}</button>`}</div>
+  <div class="tools" style="margin-top:0"><span class="sub">Sent to:</span>${[['All','All'],...ppl.map(p=>[p.id,p.name]),['none','Not sent']].map(([v,t])=>`<button class="chip ${shFilter===v?'on':''}" data-shf="${esc(v)}">${esc(t)}</button>`).join('')}</div>
+  <datalist id="cnames">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
+  <div class="scroll sheetwrap"><table class="sheet"><thead><tr><th>Client name</th><th>Client number</th><th>Wig #</th><th>Sent to</th><th>Being done</th><th>Date</th><th>Back</th><th>Total</th><th>Deposit</th><th>Balance</th><th></th></tr></thead><tbody>
+  ${rows.map(w=>{const c=S.clients[w.client]||{};const d=w.doing||[];return `<tr>
+   <td><input data-sh="${esc(w.id)}" data-k="cname" list="cnames" value="${esc(c.name||'')}"></td>
+   <td><input data-sh="${esc(w.id)}" data-k="cphone" type="tel" value="${esc(c.phone||'')}"></td>
+   <td><input data-sh="${esc(w.id)}" data-k="num" value="${esc(w.num)}" style="width:80px"></td>
+   <td><select data-sh="${esc(w.id)}" data-k="sentTo"><option value="">—</option>${ppl.map(p=>`<option value="${esc(p.id)}" ${p.id===w.sentTo?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="__new">+ New name</option></select></td>
+   <td><details class="dd"><summary>${d.length?d.map(x=>`<span class="tag">${esc(x)}</span>`).join(''):'<span class="sub">Pick…</span>'}</summary><div class="ddp">${opts.map(o=>`<button class="chip ${d.includes(o)?'on':''}" data-dt="${esc(w.id)}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}<input data-dtnew="${esc(w.id)}" placeholder="+ add another"></div></details></td>
+   <td><input data-sh="${esc(w.id)}" data-k="sentDate" type="date" value="${esc(w.sentDate||'')}"></td>
+   <td style="text-align:center"><input data-sh="${esc(w.id)}" data-k="sentBack" type="checkbox" ${w.sentBack?'checked':''} style="width:22px;min-height:22px"></td>
+   <td><input data-sh="${esc(w.id)}" data-k="price" type="number" inputmode="decimal" value="${esc(w.price)}" style="width:100px"></td>
+   <td><input data-sh="${esc(w.id)}" data-k="deposit" type="number" inputmode="decimal" value="${esc(w.deposit)}" style="width:100px"></td>
+   <td class="bal ${left(w)>0.5?'owe':''}">${$$(Math.max(0,left(w)))}</td>
+   <td><button class="chip" data-wig="${esc(w.id)}">Open</button></td></tr>`}).join('')||'<tr><td colspan="11" class="sub" style="padding:20px">No rows yet — tap + Add row</td></tr>'}
+  </tbody></table></div>
+  <div class="sub" style="margin-top:8px">Total, deposit and balance here are the same numbers as on each client's page. "Open" shows the full wig with payments and services.</div>`;
  }
  if(view==='out'){
   const all=Object.values(S.sendouts).sort((a,b)=>(b.sent||'').localeCompare(a.sent||'')),op=all.filter(b=>(b.items||[]).some(i=>!i.back)),done=all.filter(b=>!op.includes(b));
@@ -376,12 +416,25 @@ document.addEventListener('change',e=>{const t=e.target;
  if(t.dataset.bi!==undefined&&t.dataset.k==='wig'&&bd){const i=bd.items[+t.dataset.bi],w=S.wigs[t.value];i.wig=t.value;if(w){i.serial=i.serial||w.num||'';i.code=i.code||w.color||''}reOut()}
  if(t.name==='person'&&bd){const n=$('#np');if(n)n.style.display=t.value==='__new'?'grid':'none'}
  if(t.dataset.pp!==undefined){const p=S.people[t.dataset.pp];if(p){const np={...p,[t.dataset.k]:t.value.trim()};if(np.name)save('people',np)}}});
+document.addEventListener('change',e=>{const t=e.target;
+ if(t.dataset.dtnew!==undefined){const v=t.value.trim();if(!v)return;updWig(t.dataset.dtnew,x=>x.doing=[...new Set([...(x.doing||[]),v])]);return}
+ if(t.dataset.sh===undefined)return;const id=t.dataset.sh,k=t.dataset.k,w=S.wigs[id];if(!w)return;
+ if(k==='cname'){const n=t.value.trim();if(!n){updWig(id,x=>x.client='');return}let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n};save('clients',c)}updWig(id,x=>x.client=c.id);return}
+ if(k==='cphone'){if(!w.client){toast('Type the client name first');return}const c=S.clients[w.client];if(c)save('clients',{...c,phone:t.value.trim()});return}
+ if(k==='sentTo'&&t.value==='__new'){const box=document.createElement('input');box.placeholder='Name';t.replaceWith(box);box.focus();box.addEventListener('change',()=>{const n=box.value.trim();if(!n){render();return}const p={id:uid(),name:n,role:'Other'};save('people',p);updWig(id,x=>x.sentTo=p.id)});return}
+ updWig(id,x=>{x[k]=t.type==='checkbox'?t.checked:(k==='price'||k==='deposit')?num(t.value):t.value})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
  if(D.close!==undefined){close();return}
  if(D.go){if(D.go==='book'){view='book';bookDate=today()}else{view='wigs';wigFilter=D.go}render();return}
  if(D.f){wigFilter=D.f;render();return}
+ if(D.shf){shFilter=D.shf;render();return}
+ if(D.shadd!==undefined){save('wigs',{id:uid(),client:'',status:'In stock',where:'In shop',type:'Sheitel',bought:today(),sentDate:today(),sentTo:shFilter!=='All'&&shFilter!=='none'?shFilter:'',payments:[],repairs:[],doing:[]});return}
+ if(D.seedpp!==undefined){MYPEOPLE.forEach(n=>save('people',{id:uid(),name:n,role:'Other'}));toast('Names added');return}
+ if(D.dt){const w=S.wigs[D.dt];if(!w)return;const d=new Set(w.doing||[]);d.has(D.o)?d.delete(D.o):d.add(D.o);const op=b.closest('details');updWig(D.dt,x=>x.doing=[...d]);requestAnimationFrame(()=>{const n=document.querySelector(`[data-dt="${CSS.escape(D.dt)}"]`);if(n)n.closest('details').open=true});return}
+ if(D.csv!==undefined){const rows=[['Client name','Client number','Wig number','Sent to','Being done','Date','Back','Total','Deposit','Paid','Balance']];Object.values(S.wigs).forEach(w=>{const c=S.clients[w.client]||{};rows.push([c.name||'',c.phone||'',w.num||'',w.sentTo?person(w.sentTo).name:'',(w.doing||[]).join('; '),w.sentDate||'',w.sentBack?'Yes':'',total(w),num(w.deposit),paid(w),Math.max(0,left(w))])});
+  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvOut(rows)],{type:'text/csv'}));a.download='sheitel-book-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();return}
  if(D.newout!==undefined){editOut();return}
  if(D.out){editOut(S.sendouts[D.out]);return}
  if(D.iadd!==undefined){bd.items.push({wig:'',serial:'',code:'',work:'',cost:'',back:false});reOut();return}

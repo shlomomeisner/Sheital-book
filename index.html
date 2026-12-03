@@ -104,7 +104,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 <header>
   <h1>Sheitel Book</h1>
   <div class="sub">Clients, wigs, payments, repairs and appointments in one place</div>
-  <div id="note"></div><div class="sub" style="margin-top:4px"><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
+  <div id="note"></div><div class="sub" style="margin-top:4px" id="acct" hidden><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
 </header>
 <nav id="nav">
   <button data-v="today" class="on">Today</button>
@@ -315,16 +315,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
 try{const s=JSON.parse(localStorage.getItem('sheitelbook')||'null');if(s)for(const k in S)S[k]=s[k]||{}}catch(e){}
 render();
 function startSync(){
- if(!window.CFG||!window.CFG.apiKey){$('#note').textContent='Not connected to a database yet — saving on this device only.';return}
+ if(!window.CFG||!window.CFG.apiKey){$('#note').innerHTML='Saved on this phone only. <button class="chip" id="bk">Back up</button> <label class="chip" style="display:inline-flex;align-items:center">Restore<input type="file" id="rs" accept=".json" hidden></label>';try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}return}
  const go=x=>{db=x;
   x.onUser(u=>{if(!u){$('#login').classList.add('on');return}
-   $('#login').classList.remove('on');$('#who').textContent=u.email;for(const k in S)S[k]={};render();
+   $('#login').classList.remove('on');$('#acct').hidden=false;$('#who').textContent=u.email;for(const k in S)S[k]={};render();
    for(const col of ['clients','wigs','appts'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
  if(window.FBX)go(window.FBX);else addEventListener('fbready',()=>go(window.FBX),{once:true});
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#le').textContent='';try{await db.signIn($('#lu').value.trim(),$('#lp').value)}catch(err){$('#le').textContent='Wrong email or password'}});
 $('#lr').addEventListener('click',async()=>{const em=$('#lu').value.trim();if(!em){$('#le').textContent='Type your email first';return}try{await db.reset(em);$('#le').textContent='Reset email sent'}catch(e){$('#le').textContent='Could not send reset email'}});
 $('#out').addEventListener('click',()=>db&&db.signOut());
+document.addEventListener('click',e=>{if(e.target.id!=='bk')return;const b=new Blob([JSON.stringify(S,null,1)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='sheitel-book-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();toast('Backup saved to Files')});
+document.addEventListener('change',async e=>{if(e.target.id!=='rs'||!e.target.files[0])return;try{const d=JSON.parse(await e.target.files[0].text());for(const k in S)S[k]=d[k]||{};local();render();toast('Restored')}catch(err){toast('That file is not a backup')}});
 startSync();
 }
 </script>

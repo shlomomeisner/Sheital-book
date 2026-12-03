@@ -110,6 +110,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .mt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
 .mt th{background:var(--champ);text-align:left;padding:10px 12px;font-size:13px;white-space:nowrap}.mt td{padding:12px;border-top:1px solid var(--line)}
 .mt .r{text-align:right;white-space:nowrap}.mt .nw{white-space:nowrap}.mt .neg{color:var(--rose)}.mt tbody tr{cursor:pointer}.mt tbody tr:hover{background:var(--bg)}.mt tfoot td{background:var(--champ)}
+.info{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.info .big{font-size:20px;font-weight:600;color:var(--rose)}.late{color:var(--rose)!important;font-weight:600}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -398,6 +399,18 @@ function field(k,label,val,type='text',opts,cls=''){
 const read=()=>{const o={};$('#sheet').querySelectorAll('[name]').forEach(e=>o[e.name]=e.type==='checkbox'?e.checked:e.value.trim());return o};
 const open=h=>{$('#sheet').innerHTML=h;$('#ov').classList.add('on');const f=$('#sheet').querySelector('input,select');if(f&&matchMedia('(min-width:600px)').matches)f.focus()};
 function withPerson(pid){const ids=new Set();openOut().filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach(i=>{if(!i.back)ids.add(i.wig||('x'+i.serial+i.code))}));Object.values(S.wigs).forEach(w=>{if(w.sentTo===pid&&!w.sentBack)ids.add(w.id)});return [...ids]}
+function itemsFor(pid){const out=[];
+ Object.values(S.sendouts).filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach((i,k)=>{const w=S.wigs[i.wig]||{};out.push({b:b.id,k,serial:i.serial||w.serial||'',num:w.num||'',code:i.code||w.color||'',client:w.client?client(w.client).name:'',work:i.work||'',cost:num(i.cost),sent:b.sent,due:b.due,back:!!i.back,backDate:i.backDate||''})}));
+ Object.values(S.wigs).filter(w=>w.sentTo===pid).forEach(w=>out.push({w:w.id,serial:w.serial||'',num:w.num||'',code:w.color||'',client:w.client?client(w.client).name:'',work:(w.doing||[]).join(', '),cost:0,sent:w.sentDate||'',due:'',back:!!w.sentBack,backDate:''}));
+ return out.sort((a,b)=>(b.sent||'').localeCompare(a.sent||''))}
+function viewPerson(pid){const p=S.people[pid];if(!p)return;const it=itemsFor(pid),now=it.filter(i=>!i.back),done=it.filter(i=>i.back);
+ const row=(i,btn)=>`<tr><td><b>${esc(i.serial||'—')}</b></td><td>${esc(i.num?'#'+i.num:'')}</td><td>${esc(i.code)}</td><td>${esc(i.client)}</td><td>${esc(i.work)}</td><td class="nw">${esc(fdate(i.sent))}${i.due?`<div class="sub ${!i.back&&i.due<today()?'late':''}">due ${esc(fdate(i.due))}</div>`:''}${i.back&&i.backDate?`<div class="sub">back ${esc(fdate(i.backDate))}</div>`:''}</td><td class="r">${i.cost?$$(i.cost):''}</td><td>${btn?`<button class="btn sm" data-iback="${esc(i.b||'')}" data-ik="${esc(i.k??'')}" data-iw="${esc(i.w||'')}">Back</button>`:''}</td></tr>`;
+ const th='<thead><tr><th>Serial #</th><th>Wig #</th><th>Color</th><th>Client</th><th>Work</th><th>Sent</th><th class="r">Cost</th><th></th></tr></thead>';
+ open(hd(p.name)+`<div data-pid="${esc(pid)}" hidden></div><div class="info"><div><b>${esc(p.role||'')}</b>${p.phone?` · <a href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:''}</div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-sendto="${esc(pid)}">+ Send wigs to ${esc(p.name)}</button><button class="btn ghost sm" data-ppedit="${esc(pid)}">Edit</button></span></div>
+ <div class="sum"><div>With her now<b>${now.length}</b></div><div>Owed to her<b>${$$(Object.values(S.sendouts).filter(b=>b.person===pid&&!b.paidOut).reduce((a,b)=>a+(b.items||[]).reduce((x,i)=>x+num(i.cost),0),0))}</b></div><div>All time<b>${it.length}</b></div></div>
+ <div class="sec"><h3>With ${esc(p.name)} now (${now.length})</h3><div class="scroll"><table class="mt">${th}<tbody>${now.map(i=>row(i,1)).join('')||'<tr><td colspan="8" class="sub" style="padding:16px">Nothing with her right now</td></tr>'}</tbody></table></div></div>
+ ${done.length?`<div class="sec"><h3>Came back (${done.length})</h3><div class="scroll"><table class="mt">${th}<tbody>${done.slice(0,100).map(i=>row(i,0)).join('')}</tbody></table></div></div>`:''}
+ <div class="foot"><span></span><button class="btn" data-close>Done</button></div>`)}
 function editPerson(p){p=p||{id:uid(),name:'',role:'Repair lady',phone:''};const isNew=!S.people[p.id];
  const ws=withPerson(p.id).map(id=>S.wigs[id]).filter(Boolean);
  open(hd(isNew?'Add worker':p.name)+`<div class="grid">${field('name','Name',p.name,'text',0,'full')}${field('role','Job',p.role,0,ROLES)}${field('phone','Phone',p.phone,'tel')}</div>
@@ -457,15 +470,16 @@ const close=()=>$('#ov').classList.remove('on');
 const clientOpts=()=>[['','Choose client…'],...byName().map(c=>[c.id,c.name]),['__new','+ New client']];
 const hd=t=>`<div class="hd"><h3>${esc(t)}</h3><button class="x" data-close aria-label="Close">×</button></div>`;
 
-function editClient(c){c=c||{id:uid(),name:''};const isNew=!S.clients[c.id];
+let cEdit=false;
+function editClient(c,ed){c=c||{id:uid(),name:''};const isNew=!S.clients[c.id];const E=isNew||ed;
  const cw=Object.values(S.wigs).filter(w=>w.client===c.id),ca=Object.values(S.appts).filter(a=>a.client===c.id).sort((a,b)=>(b.date+b.time).localeCompare(a.date+a.time));
- open(hd(isNew?'New client':c.name)+`<div class="grid">${field('name','Name',c.name,'text',0,'full')}${field('phone','Phone',c.phone,'tel')}${field('email','Email',c.email,'email')}
- ${field('head','Head size / measurements',c.head,'text',0,'full')}${field('notes','Notes',c.notes,'area',0,'full')}</div>
- ${c.phone?`<div class="sub" style="margin-top:8px">Call: <a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a></div>`:''}
+ open(hd(isNew?'New client':c.name)+`<div data-cid="${esc(c.id)}" hidden></div>${E?`<div class="grid">${field('name','Name',c.name,'text',0,'full')}${field('phone','Phone',c.phone,'tel')}${field('email','Email',c.email,'email')}
+ ${field('head','Head size / measurements',c.head,'text',0,'full')}${field('notes','Notes',c.notes,'area',0,'full')}</div>${isNew?'':`<div class="foot" style="margin-top:10px"><button class="btn ghost sm" data-cview="${esc(c.id)}">Cancel</button><button class="btn sm" data-savec="${esc(c.id)}" data-stay="1">Save details</button></div>`}`
+ :`<div class="info"><div>${c.phone?`<a class="big" href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a>`:'<span class="sub">No phone</span>'}${c.email?`<div class="sub">${esc(c.email)}</div>`:''}${c.head?`<div class="sub">Head: ${esc(c.head)}</div>`:''}${c.notes?`<div class="sub">${esc(c.notes)}</div>`:''}</div><button class="btn ghost sm" data-cedit="${esc(c.id)}">Edit details</button></div>`}
  ${isNew?'':clientMoney(c,cw)+clientHistory(c,cw,ca)}
  ${isNew?'':`<div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Wigs</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-fromstock="${esc(c.id)}">+ From stock</button><button class="btn sm" data-new="wig" data-for="${esc(c.id)}">+ New wig</button></span></div><div class="sub">Tap a wig above to open it, or add a new one.</div></div>
  <div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Appointments</h3><button class="btn sm" data-new="appt" data-for="${esc(c.id)}">+ Book</button></div><div class="list">${ca.map(a=>apptRow(a,1)).join('')||'<div class="sub">None yet</div>'}</div></div>`}
- <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delc="${esc(c.id)}">Delete client</button>`}<button class="btn" data-savec="${esc(c.id)}">Save</button></div>`)}
+ <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delc="${esc(c.id)}">Delete client</button>`}${isNew?`<button class="btn" data-savec="${esc(c.id)}">Save</button>`:`<button class="btn" data-close>Done</button>`}</div>`)}
 
 function sumHtml(cw){const t=cw.reduce((a,w)=>a+total(w),0),d=cw.reduce((a,w)=>a+num(w.deposit),0),p=cw.reduce((a,w)=>a+paid(w),0),l=t-p;
  return `<div>Total<b>${$$(t)}</b></div><div>Deposit<b>${$$(d)}</b></div><div>Paid in all<b>${$$(p)}</b></div><div class="r">${l<-0.5?'Credit':'Balance'}<b>${$$(Math.abs(l))}</b></div>`}
@@ -494,8 +508,8 @@ function clientMoney(c,cw){
  <div class="sec"><h3>Services &amp; repairs</h3>
  ${svcs.map(({r,i,w})=>`<div class="mini"><span>${esc(fdate(r.date))} · ${esc(r.work)}${cw.length>1?`<br><span class="sub">${esc(wl(w))}</span>`:''}</span><span style="display:flex;gap:6px;align-items:center"><input type="number" inputmode="decimal" data-cse="${esc(w.id)}" data-i="${i}" value="${esc(r.cost)}" style="width:90px;min-height:38px" aria-label="Cost"><button class="chip" data-csr="${esc(w.id)}" data-i="${i}">×</button></span></div>`).join('')||'<div class="sub">No services yet</div>'}
  <div class="add" id="csvc"><input id="csw" list="svc2" placeholder="Service"><datalist id="svc2">${Object.values(S.services).map(v=>`<option value="${esc(v.name)}">${esc($$(num(v.price)))}</option>`).join('')}</datalist><input id="csc" type="number" inputmode="decimal" placeholder="Cost"><input id="csd" type="date" value="${today()}">${wsel(first)}<button class="btn sm" data-csa>Add service</button></div></div>`:''}`}
-function reClient(id){const o=read(),c={...(S.clients[id]||{}),id,name:o.name,phone:o.phone,email:o.email,head:o.head,notes:o.notes};const s=$('#sheet').scrollTop;editClient(c);$('#sheet').scrollTop=s}
-const curClient=()=>{const b=$('#sheet [data-savec]');return b&&b.dataset.savec};
+function reClient(id){const ed=!!$('#sheet [name=name]'),o=read(),c=ed?{...(S.clients[id]||{}),id,name:o.name,phone:o.phone,email:o.email,head:o.head,notes:o.notes}:S.clients[id];const s=$('#sheet').scrollTop;editClient(c,ed);$('#sheet').scrollTop=s}
+const curClient=()=>{const b=$('#sheet [data-cid]');return b&&b.dataset.cid};
 const pickWig=box=>{const sel=box&&box.querySelector('.cw');if(sel)return sel.value;const id=curClient();const cw=Object.values(S.wigs).filter(w=>w.client===id);return (cw.find(w=>left(w)>0.5)||cw[0]||{}).id};
 function updWig(id,fn){const w=S.wigs[id];if(!w)return;const n=JSON.parse(JSON.stringify(w));fn(n);save('wigs',n)}
 
@@ -621,8 +635,11 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   if(!bd.person){toast('Who is it going to?');return}bd.items=bd.items.filter(i=>i.wig||i.serial||i.code||i.work);if(!bd.items.length){toast('Add at least one wig');reOut();return}
   save('sendouts',bd);close();toast('Saved');bd=null;return}
  if(D.delout){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('sendouts',D.delout);close();return}
- if(D.ppo){editPerson(D.ppo==='new'?null:S.people[D.ppo]);return}
- if(D.savepp){const o=read();if(!o.name){toast('Type a name');return}save('people',{...(S.people[D.savepp]||{}),id:D.savepp,name:o.name,role:o.role,phone:o.phone});close();toast('Saved');return}
+ if(D.ppo){D.ppo==='new'?editPerson(null):viewPerson(D.ppo);return}
+ if(D.ppedit){editPerson(S.people[D.ppedit]);return}
+ if(D.sendto){editOut();bd.person=D.sendto;const s=$('#sheet [name=person]');if(s)s.value=D.sendto;return}
+ if(D.iback!==undefined&&(D.iback||D.iw)){const pid=($('#sheet [data-pid]')||{}).dataset?.pid;if(D.iback){const bb=JSON.parse(JSON.stringify(S.sendouts[D.iback]));const it=bb.items[+D.ik];it.back=true;it.backDate=today();save('sendouts',bb)}else updWig(D.iw,x=>x.sentBack=true);toast('Marked back');if(pid)setTimeout(()=>viewPerson(pid),50);return}
+ if(D.savepp){const o=read();if(!o.name){toast('Type a name');return}save('people',{...(S.people[D.savepp]||{}),id:D.savepp,name:o.name,role:o.role,phone:o.phone});toast('Saved');viewPerson(D.savepp);return}
  if(D.addpp!==undefined){const n=$('#ppn').value.trim();if(!n){toast('Type a name');return}save('people',{id:uid(),name:n,role:$('#ppr').value,phone:$('#ppt').value.trim()});return}
  if(D.rmpp){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('people',D.rmpp);close();return}
  if(D.cpa!==undefined){const id=curClient(),amt=num($('#cpa').value);if(!amt){toast('Enter an amount');return}const wid=pickWig($('#cpay'));updWig(wid,w=>{w.payments=[...(w.payments||[]),{amt,method:$('#cpm').value,date:$('#cpd').value||today()}]});toast('Payment added');reClient(id);return}
@@ -639,7 +656,9 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.wig){editWig(S.wigs[D.wig]);return}
  if(D.client){editClient(S.clients[D.client]);return}
  if(D.appt){editAppt(S.appts[D.appt]);return}
- if(D.savec){const o=read();if(!o.name){toast('Add a name');return}save('clients',{...(S.clients[D.savec]||{}),id:D.savec,name:o.name,phone:o.phone,email:o.email,head:o.head,notes:o.notes});close();toast('Client saved');return}
+ if(D.cedit){editClient(S.clients[D.cedit],true);return}
+ if(D.cview){editClient(S.clients[D.cview]);return}
+ if(D.savec){const o=read();if(!o.name){toast('Add a name');return}const nc={...(S.clients[D.savec]||{}),id:D.savec,name:o.name,phone:o.phone,email:o.email,head:o.head,notes:o.notes};const isN=!S.clients[D.savec];save('clients',nc);toast('Client saved');if(D.stay||isN)editClient(nc);else close();return}
  if(D.delc){const n=Object.values(S.wigs).filter(w=>w.client===D.delc).length;if(n&&b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';toast(n+' wig(s) belong to this client');return}if(!n&&b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('clients',D.delc);close();return}
  if(D.addp!==undefined){keepDraft();const amt=num($('#pa').value);if(!amt){toast('Enter an amount');return}draft.payments=[...(draft.payments||[]),{amt,date:$('#pd').value||today(),method:$('#pm').value}];editWig(draft);return}
  if(D.rmp){keepDraft();draft.payments.splice(+D.rmp,1);editWig(draft);return}

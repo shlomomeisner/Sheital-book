@@ -202,7 +202,7 @@ function svcEditor(){const sv=Object.values(S.services).sort((a,b)=>a.name.local
 const reqRow=r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto;cursor:default"><div><div class="t">${esc(r.name)} · ${esc(fdate(r.date))} ${esc(ftime(r.time))}</div><div class="m">${esc([(r.services&&r.services.length?r.services.join(', '):r.type),num(r.mins)?r.mins+' min':'',num(r.total)?'about '+$$(num(r.total)):'',r.phone,r.notes].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-racc="${esc(r.id)}">Accept</button><button class="btn ghost sm" data-rdec="${esc(r.id)}">Decline</button></div></div>`;
 const nextInv=()=>Math.max(1000,...Object.values(S.wigs).map(w=>num(w.invNo)))+1;
 const logW=(w,type,note,amt)=>{w.log=[...(w.log||[]),{date:today(),type,note:note||'',amt:amt||0}]};
-const wdesc=w=>[(w.num?'#'+w.num:''),w.company,w.type,w.color&&'color '+w.color,w.length].filter(Boolean).join(' · ');
+const wdesc=w=>[(w.num?'#'+w.num:''),w.serial&&'serial '+w.serial,w.company,w.type,w.color&&'color '+w.color,w.length].filter(Boolean).join(' · ');
 function dayEvents(d){const ev=[];
  Object.values(S.appts).filter(a=>a.date===d).sort((a,b)=>(a.time||'').localeCompare(b.time||'')).forEach(a=>ev.push({k:'appt',t:ftime(a.time)+' '+client(a.client).name+(a.type?' · '+a.type:''),id:a.id,done:a.done}));
  Object.values(S.sendouts).forEach(b=>{const n=(b.items||[]).length;if(b.sent===d)ev.push({k:'out',t:'Sent '+n+' wig'+(n===1?'':'s')+' to '+person(b.person).name,out:b.id});const open=(b.items||[]).filter(i=>!i.back).length;if(b.due===d&&open)ev.push({k:'due',t:'Due back from '+person(b.person).name+' ('+open+')',out:b.id})});
@@ -327,7 +327,7 @@ function render(){
   const W2=Object.values(S.wigs),cnt=st=>W2.filter(w=>st==='All'||(st==='Sold'?w.soldDate&&w.status!=='Returned':w.status===st)).length;
   const inv=W2.filter(w=>w.status==='In stock');
   const ql=stQ.toLowerCase().trim();
-  const list=W2.filter(w=>stFilter==='All'||(stFilter==='Sold'?w.soldDate&&w.status!=='Returned':w.status===stFilter)).filter(w=>!ql||[w.num,w.company,w.color,w.length,w.supplier,client(w.client).name].join(' ').toLowerCase().includes(ql)).sort((a,b)=>String(a.num||'').localeCompare(String(b.num||''),undefined,{numeric:true}));
+  const list=W2.filter(w=>stFilter==='All'||(stFilter==='Sold'?w.soldDate&&w.status!=='Returned':w.status===stFilter)).filter(w=>!ql||[w.num,w.serial,w.company,w.color,w.length,w.supplier,client(w.client).name].join(' ').toLowerCase().includes(ql)).sort((a,b)=>String(a.num||'').localeCompare(String(b.num||''),undefined,{numeric:true}));
   h+=`<div class="stats"><div class="stat"><b>${inv.length}</b><span>Wigs in stock</span></div><div class="stat"><b>${$$(inv.reduce((a,w)=>a+num(w.cost),0))}</b><span>Stock cost</span></div><div class="stat money"><b>${$$(inv.reduce((a,w)=>a+num(w.price),0))}</b><span>Stock at sale price</span></div><div class="stat"><b>${W2.filter(w=>(w.soldDate||'').startsWith(today().slice(0,7))&&w.status!=='Returned').length}</b><span>Sold this month</span></div></div>
   <div class="tools"><input id="sq" placeholder="Type wig number to find it…" value="${esc(stQ)}" inputmode="search"><button class="btn" data-recv>+ Receive wigs</button></div>
   <div class="tools" style="margin-top:0">${['In stock','Sold','Returned','All'].map(f=>`<button class="chip ${stFilter===f?'on':''}" data-stf="${f}">${f} (${cnt(f)})</button>`).join('')}<button class="chip" data-ledger>In &amp; out log</button></div>
@@ -342,11 +342,12 @@ function render(){
   h+=`<div class="tools"><button class="btn" data-shadd>+ Add row</button><button class="btn ghost" data-csv>Download for Excel</button>${ppl.length?'':`<button class="btn ghost" data-seedpp>Add ${MYPEOPLE.join(', ')}</button>`}</div>
   <div class="tools" style="margin-top:0"><span class="sub">Sent to:</span>${[['All','All'],...ppl.map(p=>[p.id,p.name]),['none','Not sent']].map(([v,t])=>`<button class="chip ${shFilter===v?'on':''}" data-shf="${esc(v)}">${esc(t)}</button>`).join('')}</div>
   <datalist id="cnames">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist>
-  <div class="scroll sheetwrap"><table class="sheet"><thead><tr><th>Client name</th><th>Client number</th><th>Wig #</th><th>Sent to</th><th>Being done</th><th>Date</th><th>Back</th><th>Total</th><th>Deposit</th><th>Balance</th><th></th></tr></thead><tbody>
+  <div class="scroll sheetwrap"><table class="sheet"><thead><tr><th>Client name</th><th>Client number</th><th>Wig #</th><th>Serial #</th><th>Sent to</th><th>Being done</th><th>Date</th><th>Back</th><th>Total</th><th>Deposit</th><th>Balance</th><th></th></tr></thead><tbody>
   ${rows.map(w=>{const c=S.clients[w.client]||{};const d=w.doing||[];return `<tr>
    <td><input data-sh="${esc(w.id)}" data-k="cname" list="cnames" value="${esc(c.name||'')}"></td>
    <td><input data-sh="${esc(w.id)}" data-k="cphone" type="tel" value="${esc(c.phone||'')}"></td>
    <td><input data-sh="${esc(w.id)}" data-k="num" value="${esc(w.num)}" style="width:80px"></td>
+   <td><input data-sh="${esc(w.id)}" data-k="serial" value="${esc(w.serial||'')}" style="width:110px"></td>
    <td><select data-sh="${esc(w.id)}" data-k="sentTo"><option value="">—</option>${ppl.map(p=>`<option value="${esc(p.id)}" ${p.id===w.sentTo?'selected':''}>${esc(p.name)}</option>`).join('')}<option value="__new">+ New name</option></select></td>
    <td><details class="dd"><summary>${d.length?d.map(x=>`<span class="tag">${esc(x)}</span>`).join(''):'<span class="sub">Pick…</span>'}</summary><div class="ddp">${opts.map(o=>`<button class="chip ${d.includes(o)?'on':''}" data-dt="${esc(w.id)}" data-o="${esc(o)}">${esc(o)}</button>`).join('')}<input data-dtnew="${esc(w.id)}" placeholder="+ add another"></div></details></td>
    <td><input data-sh="${esc(w.id)}" data-k="sentDate" type="date" value="${esc(w.sentDate||'')}"></td>
@@ -354,7 +355,7 @@ function render(){
    <td><input data-sh="${esc(w.id)}" data-k="price" type="number" inputmode="decimal" value="${esc(w.price)}" style="width:100px"></td>
    <td><input data-sh="${esc(w.id)}" data-k="deposit" type="number" inputmode="decimal" value="${esc(w.deposit)}" style="width:100px"></td>
    <td class="bal ${left(w)>0.5?'owe':''}">${$$(Math.max(0,left(w)))}</td>
-   <td><button class="chip" data-wig="${esc(w.id)}">Open</button></td></tr>`}).join('')||'<tr><td colspan="11" class="sub" style="padding:20px">No rows yet — tap + Add row</td></tr>'}
+   <td><button class="chip" data-wig="${esc(w.id)}">Open</button></td></tr>`}).join('')||'<tr><td colspan="12" class="sub" style="padding:20px">No rows yet — tap + Add row</td></tr>'}
   </tbody></table></div>
   <div class="sub" style="margin-top:8px">Total, deposit and balance here are the same numbers as on each client's page. "Open" shows the full wig with payments and services.</div>`;
  }
@@ -428,7 +429,9 @@ function editOut(b){bd=b?JSON.parse(JSON.stringify(b)):{id:uid(),person:'',sent:
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delout="${esc(d.id)}">Delete</button>`}<button class="btn" data-saveout>Save</button></div>`)}
 function keepOut(){const o=read();const nn=$('#npn');if(nn){bd._nn=nn.value;bd._nr=$('#npr').value}Object.assign(bd,{person:o.person,sent:o.sent,due:o.due,notes:o.notes,paidOut:$('#bpaid').checked})}
 function reOut(){keepOut();const s=$('#sheet').scrollTop;editOut(bd);$('#sheet').scrollTop=s}
-function receiveWig(){open(hd('Receive wig into stock')+`<div class="grid">${field('num','Wig number / serial','')}${field('company','Company','')}${field('color','Color code','')}${field('length','Length','')}${field('type','Type','Sheitel',0,TYPES)}${field('supplier','Bought from','')}${field('cost','What I paid ($)','','number')}${field('price','Selling price ($)','','number')}${field('received','Received on',today(),'date')}${field('notes','Notes','','area',0,'full')}</div>
+function fromStock(cid){const st=Object.values(S.wigs).filter(w=>w.status==='In stock').sort((a,b)=>String(a.num||a.serial||'').localeCompare(String(b.num||b.serial||''),undefined,{numeric:true}));
+ open(hd('Give '+client(cid).name+' a wig from stock')+`<input id="fsq" placeholder="Type serial # or wig #…" inputmode="search" style="margin-bottom:10px"><div class="list" id="fsl">${st.map(w=>`<button class="row fsr" data-fs="${esc(w.id)}" data-c="${esc(cid)}" data-txt="${esc([w.num,w.serial,w.company,w.color].join(' ').toLowerCase())}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(wdesc(w)||'Wig')}</b></span><b>${$$(num(w.price))}</b></button>`).join('')||'<div class="empty">Nothing in stock — add wigs in the Stock tab</div>'}</div>`)}
+function receiveWig(){open(hd('Receive wig into stock')+`<div class="grid">${field('num','Wig number','')}${field('serial','Serial #','')}${field('company','Company','')}${field('color','Color code','')}${field('length','Length','')}${field('type','Type','Sheitel',0,TYPES)}${field('supplier','Bought from','')}${field('cost','What I paid ($)','','number')}${field('price','Selling price ($)','','number')}${field('received','Received on',today(),'date')}${field('notes','Notes','','area',0,'full')}</div>
  <div class="foot"><button class="btn ghost" data-recvsave="more">Save &amp; add another</button><button class="btn" data-recvsave="done">Save</button></div>`)}
 function sellWig(w){const c=clientOpts();open(hd('Sell '+(w.num?'#'+w.num:'wig'))+`<div class="sub" style="margin-bottom:10px">${esc(wdesc(w))}</div><div class="grid">${field('client','Sold to',w.client||'',0,c,'full')}<label class="full" id="nc" style="display:none">New client name<input name="newclient"></label>
  ${field('price','Sale price ($)',w.price,'number')}${field('soldDate','Date',today(),'date')}${field('dep','Paid now ($)','','number')}${field('method','Paid by','Cash',0,METHODS)}</div>
@@ -437,7 +440,7 @@ function returnWig(w){open(hd('Return '+(w.num?'#'+w.num:'wig'))+`<div class="su
  <label class="full" style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" name="restock" checked style="width:22px;min-height:22px"> Put it back in stock</label></div>
  <div class="foot"><span></span><button class="btn" data-retsave="${esc(w.id)}">Save return</button></div>`)}
 function invoice(w){const b=biz(),c=S.clients[w.client]||{},lines=[[wdesc(w)||'Wig',num(w.price)],...(w.repairs||[]).map(r=>[r.work+(r.date?' ('+fdate(r.date)+')':''),num(r.cost)])];
- const pays=[...(num(w.deposit)?[{date:w.soldDate,method:'Deposit',amt:num(w.deposit)}]:[]),...(w.payments||[])];
+ const pays=[...(num(w.deposit)?[{date:w.depDate||w.soldDate,method:'deposit · '+(w.depMethod||'Cash'),amt:num(w.deposit)}]:[]),...(w.payments||[])];
  open(`<div class="hd noprint"><h3>Invoice ${esc(w.invNo)}</h3><span style="display:flex;gap:8px"><button class="btn sm" data-print>Print / Save PDF</button><button class="x" data-close aria-label="Close">×</button></span></div>
  <div id="invoice"><div style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap"><div><h2 style="margin:0">${esc(b.name||'Sheitel Book')}</h2><div class="sub">${esc([b.address,b.phone].filter(Boolean).join(' · '))}</div></div><div style="text-align:right"><b>Invoice ${esc(w.invNo)}</b><div class="sub">${esc(fdate(w.soldDate||today()))}</div></div></div>
  <div style="margin:16px 0"><div class="sub">Bill to</div><b>${esc(c.name||'')}</b><div class="sub">${esc([c.phone,c.email].filter(Boolean).join(' · '))}</div></div>
@@ -460,7 +463,7 @@ function editClient(c){c=c||{id:uid(),name:''};const isNew=!S.clients[c.id];
  ${field('head','Head size / measurements',c.head,'text',0,'full')}${field('notes','Notes',c.notes,'area',0,'full')}</div>
  ${c.phone?`<div class="sub" style="margin-top:8px">Call: <a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a></div>`:''}
  ${isNew?'':clientMoney(c,cw)+clientHistory(c,cw,ca)}
- ${isNew?'':`<div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Wigs</h3><button class="btn sm" data-new="wig" data-for="${esc(c.id)}">+ Wig</button></div><div class="sub">Tap a wig above to open it, or add a new one.</div></div>
+ ${isNew?'':`<div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Wigs</h3><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" data-fromstock="${esc(c.id)}">+ From stock</button><button class="btn sm" data-new="wig" data-for="${esc(c.id)}">+ New wig</button></span></div><div class="sub">Tap a wig above to open it, or add a new one.</div></div>
  <div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Appointments</h3><button class="btn sm" data-new="appt" data-for="${esc(c.id)}">+ Book</button></div><div class="list">${ca.map(a=>apptRow(a,1)).join('')||'<div class="sub">None yet</div>'}</div></div>`}
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delc="${esc(c.id)}">Delete client</button>`}<button class="btn" data-savec="${esc(c.id)}">Save</button></div>`)}
 
@@ -470,7 +473,7 @@ function balHtml(w){const t=total(w),p=paid(w),l=t-p;
  if(!num(w.price)&&!repCost(w))return `<span class="sub">Balance</span><b>${p?'Enter total':'—'}</b>`;
  return l<-0.5?`<span class="sub">Credit</span><b class="paid">${$$(-l)}</b>`:l>0.5?`<span class="sub">Balance</span><b style="color:var(--rose)">${$$(l)}</b>`:`<span class="sub">Balance</span><b class="paid">Paid in full</b>`}
 function clientMoney(c,cw){
- const wl=w=>(w.num?'#'+w.num+' ':'')+(w.type||'Wig')+(w.color?' · '+w.color:'');
+ const wl=w=>(w.num?'#'+w.num+' ':'')+(w.type||'Wig')+(w.serial?' · serial '+w.serial:'')+(w.company?' · '+w.company:'')+(w.color?' · color '+w.color:'');
  const spent=cw.reduce((s,w)=>s+total(w),0),pd=cw.reduce((s,w)=>s+paid(w),0);
  const wopts=cw.map(w=>`<option value="${esc(w.id)}" ${left(w)>0.5?'':''}>${esc(wl(w))}</option>`).join('');
  const first=(cw.find(w=>left(w)>0.5)||cw[0]||{}).id;
@@ -479,6 +482,7 @@ function clientMoney(c,cw){
  const wsel=id=>cw.length>1?`<select class="cw">${cw.map(w=>`<option value="${esc(w.id)}" ${w.id===id?'selected':''}>${esc(wl(w))}</option>`).join('')}</select>`:'';
  return `<div class="sum" id="csum">${sumHtml(cw)}</div>
  <div class="sec"><h3>Each wig</h3>${cw.map(w=>{const other=(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);return `<div class="wtot"><button class="lnk" data-wig="${esc(w.id)}">${esc(wl(w))} ›</button>
+ <div class="tdb" style="margin-bottom:8px"><label>Wig #<input data-cw="${esc(w.id)}" data-k="num" value="${esc(w.num||'')}"></label><label>Serial #<input data-cw="${esc(w.id)}" data-k="serial" value="${esc(w.serial||'')}"></label><label>Company<input data-cw="${esc(w.id)}" data-k="company" value="${esc(w.company||'')}"></label><label>Color code<input data-cw="${esc(w.id)}" data-k="color" value="${esc(w.color||'')}"></label></div>
  <div class="tdb"><label>Total $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="price" value="${esc(w.price||'')}" placeholder="0"></label>
  <label>Deposit $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="deposit" value="${esc(w.deposit||'')}" placeholder="0"></label>
  <label>Deposit by<select data-cw="${esc(w.id)}" data-k="depMethod">${METHODS.map(m=>`<option ${m===(w.depMethod||'Cash')?'selected':''}>${m}</option>`).join('')}</select></label>
@@ -511,7 +515,7 @@ let draft=null;
 function editWig(w,forClient){draft=w?JSON.parse(JSON.stringify(w)):{id:uid(),client:forClient||'',status:'Ordered',where:'In shop',type:'Sheitel',bought:today(),payments:[],repairs:[]};const d=draft,isNew=!S.wigs[d.id];
  open(hd(isNew?'New wig':'Wig '+(d.num?'#'+d.num:'')+' · '+client(d.client).name)+`<div class="grid">
  ${field('client','Client',d.client,0,clientOpts(),'full')}<label class="full" id="nc" style="display:none">New client name<input name="newclient"></label>
- ${field('num','Wig number',d.num)}${field('type','Type',d.type,0,TYPES)}
+ ${field('num','Wig number',d.num)}${field('serial','Serial #',d.serial||'')}${field('type','Type',d.type,0,TYPES)}
  <label>Company<input name="company" list="cos" value="${esc(d.company)}" placeholder="Who makes it"></label>
  <label>Color code<input name="color" list="ccs" value="${esc(d.color)}" placeholder="e.g. 42"></label>
  ${field('shade','Color description',d.shade)}${field('length','Length',d.length)}
@@ -527,7 +531,7 @@ function editWig(w,forClient){draft=w?JSON.parse(JSON.stringify(w)):{id:uid(),cl
  <div class="sec"><h3>Services &amp; repairs</h3>${(d.repairs||[]).map((r,i)=>`<div class="mini"><span>${esc(fdate(r.date))} · ${esc(r.work)}</span><span style="display:flex;gap:6px;align-items:center"><input type="number" inputmode="decimal" data-re="${i}" value="${esc(r.cost)}" style="width:90px;min-height:38px" aria-label="Cost"><button class="chip ${r.done?'':'on'}" data-tgr="${i}">${r.done?'Done':'Open'}</button> <button class="chip" data-rmr="${i}">×</button></span></div>`).join('')||'<div class="sub">No repairs</div>'}
  <div class="add"><input id="rw" list="svc" placeholder="Service (pick or type)"><datalist id="svc">${Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">${esc($$(num(v.price)))}</option>`).join('')}</datalist><input id="rc" type="number" inputmode="decimal" placeholder="Cost"><input id="rd" type="date" value="${today()}"><button class="btn sm" data-addr>Add</button></div></div>
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delw="${esc(d.id)}">Delete wig</button>`}<span style="display:flex;gap:8px;flex-wrap:wrap">${!isNew&&d.client?`<button class="btn ghost" data-mkinv="${esc(d.id)}">Invoice</button>`:''}<button class="btn" data-savew>Save wig</button></span></div>`)}
-function keepDraft(){const o=read();Object.assign(draft,{client:o.client,num:o.num,type:o.type,company:o.company,color:o.color,shade:o.shade,length:o.length,cap:o.cap,price:o.price,deposit:num(o.deposit),bought:o.bought,due:o.due,status:o.status,where:o.where,notes:o.notes});return o}
+function keepDraft(){const o=read();Object.assign(draft,{client:o.client,num:o.num,serial:o.serial,type:o.type,company:o.company,color:o.color,shade:o.shade,length:o.length,cap:o.cap,price:o.price,deposit:num(o.deposit),bought:o.bought,due:o.due,status:o.status,where:o.where,notes:o.notes});return o}
 function newClientFrom(o,key){if(o[key]!=='__new')return o[key];const n=(o.newclient||'').trim();if(!n)return'';const c={id:uid(),name:n};save('clients',c);return c.id}
 
 function editAppt(a,pre={}){a=a||{id:uid(),date:bookDate||today(),time:'10:00',type:'Fitting',...pre};const isNew=!S.appts[a.id];
@@ -565,10 +569,11 @@ document.addEventListener('change',e=>{const t=e.target;
  if(k==='sentTo'&&t.value==='__new'){const box=document.createElement('input');box.placeholder='Name';t.replaceWith(box);box.focus();box.addEventListener('change',()=>{const n=box.value.trim();if(!n){render();return}const p={id:uid(),name:n,role:'Other'};save('people',p);updWig(id,x=>x.sentTo=p.id)});return}
  updWig(id,x=>{x[k]=t.type==='checkbox'?t.checked:(k==='price'||k==='deposit')?num(t.value):t.value})});
 document.addEventListener('change',e=>{if(e.target.id==='boff'&&e.target.value){const bb=book();save('settings',{...bb,id:'booking',daysOff:[...new Set([...bb.daysOff,e.target.value])]})}});
-document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cw===undefined||t.dataset.k==='depMethod')return;const w=S.wigs[t.dataset.cw];if(!w)return;const tmp={...w,[t.dataset.k]:num(t.value)};const bx=document.querySelector(`[data-bal="${CSS.escape(w.id)}"]`);if(bx)bx.innerHTML=balHtml(tmp);const id=curClient();if(id){const cw=Object.values(S.wigs).filter(x=>x.client===id).map(x=>x.id===w.id?tmp:x);const cs=$('#csum');if(cs)cs.innerHTML=sumHtml(cw)}});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cw===undefined)return;const k=t.dataset.k;updWig(t.dataset.cw,x=>{x[k]=k==='depMethod'?t.value:num(t.value);if(k==='deposit'&&!x.depDate)x.depDate=today()})});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cw===undefined||!['price','deposit'].includes(t.dataset.k))return;const w=S.wigs[t.dataset.cw];if(!w)return;const tmp={...w,[t.dataset.k]:num(t.value)};const bx=document.querySelector(`[data-bal="${CSS.escape(w.id)}"]`);if(bx)bx.innerHTML=balHtml(tmp);const id=curClient();if(id){const cw=Object.values(S.wigs).filter(x=>x.client===id).map(x=>x.id===w.id?tmp:x);const cs=$('#csum');if(cs)cs.innerHTML=sumHtml(cw)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cw===undefined)return;const k=t.dataset.k;const id=curClient();updWig(t.dataset.cw,x=>{x[k]=['depMethod','num','serial','company','color'].includes(k)?t.value.trim():num(t.value);if(k==='deposit'&&!x.depDate)x.depDate=today()})});
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-mdd],tr[data-client]');if(!tr||e.target.closest('button,input,select'))return;if(tr.dataset.mdd){mDay=tr.dataset.mdd;mPer='day';render();scrollTo(0,0)}else if(tr.dataset.client&&S.clients[tr.dataset.client])editClient(S.clients[tr.dataset.client])});
 document.addEventListener('change',e=>{if(e.target.id==='mday'&&e.target.value){mDay=e.target.value;mPer='day';render()}});
+document.addEventListener('input',e=>{if(e.target.id!=='fsq')return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.fsr').forEach(r=>r.style.display=!q||r.dataset.txt.includes(q)?'':'none')});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -584,10 +589,12 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
   save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked});
   save('settings',{...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()});toast('Settings saved');return}
  if(D.stf){stFilter=D.stf;render();return}
+ if(D.fromstock){fromStock(D.fromstock);return}
+ if(D.fs){const w=S.wigs[D.fs];if(w)sellWig({...w,client:D.c});return}
  if(D.recv!==undefined){receiveWig();return}
- if(D.recvsave){const o=read();if(!o.num&&!o.color){toast('Type the wig number');return}const w={id:uid(),client:'',status:'In stock',where:'In shop',num:o.num,company:o.company,color:o.color,length:o.length,type:o.type,supplier:o.supplier,cost:num(o.cost),price:num(o.price),received:o.received||today(),bought:o.received||today(),notes:o.notes,payments:[],repairs:[]};logW(w,'Received',o.supplier?'from '+o.supplier:'',num(o.cost));save('wigs',w);toast('Added to stock');if(D.recvsave==='more')receiveWig();else close();return}
+ if(D.recvsave){const o=read();if(!o.num&&!o.serial&&!o.color){toast('Type the wig number or serial');return}const w={id:uid(),client:'',status:'In stock',where:'In shop',num:o.num,serial:o.serial,company:o.company,color:o.color,length:o.length,type:o.type,supplier:o.supplier,cost:num(o.cost),price:num(o.price),received:o.received||today(),bought:o.received||today(),notes:o.notes,payments:[],repairs:[]};logW(w,'Received',o.supplier?'from '+o.supplier:'',num(o.cost));save('wigs',w);toast('Added to stock');if(D.recvsave==='more')receiveWig();else close();return}
  if(D.sell){sellWig(S.wigs[D.sell]);return}
- if(D.sellsave){const o=read();const c=newClientFrom(o,'client');if(!c){toast('Who bought it?');return}updWig(D.sellsave,w=>{w.client=c;w.price=num(o.price);w.soldDate=o.soldDate||today();w.bought=w.soldDate;w.status='Sold';w.invNo=w.invNo||nextInv();const dep=num(o.dep);if(dep)w.payments=[...(w.payments||[]),{amt:dep,method:o.method,date:w.soldDate}];logW(w,'Sold','to '+client(c).name+' · invoice '+w.invNo,num(o.price))});toast('Sold');invoice(S.wigs[D.sellsave]);return}
+ if(D.sellsave){const o=read();const c=newClientFrom(o,'client');if(!c){toast('Who bought it?');return}updWig(D.sellsave,w=>{w.client=c;w.price=num(o.price);w.soldDate=o.soldDate||today();w.bought=w.soldDate;w.status='Sold';w.where='With client';w.invNo=w.invNo||nextInv();const dep=num(o.dep);if(dep){if(!num(w.deposit)){w.deposit=dep;w.depMethod=o.method;w.depDate=w.soldDate}else w.payments=[...(w.payments||[]),{amt:dep,method:o.method,date:w.soldDate}]}logW(w,'Sold','to '+client(c).name+' · invoice '+w.invNo,num(o.price))});toast('Sold');invoice(S.wigs[D.sellsave]);return}
  if(D.ret){returnWig(S.wigs[D.ret]);return}
  if(D.retsave){const o=read(),rs=$('#sheet [name=restock]').checked;updWig(D.retsave,w=>{const rf=num(o.refund);if(rf)w.payments=[...(w.payments||[]),{amt:-rf,method:o.method,date:o.rdate||today()}];w.returned={date:o.rdate||today(),reason:o.reason,refund:rf,from:w.client};logW(w,'Returned','by '+client(w.client).name+(o.reason?' — '+o.reason:''),-rf);w.status='Returned';if(rs){w.status='In stock';w.client='';w.soldDate='';w.invNo='';w.payments=[];w.deposit=0;w.repairs=[];logW(w,'Back in stock','')}});close();toast(rs?'Returned & back in stock':'Return saved');return}
  if(D.restock){updWig(D.restock,w=>{w.status='In stock';w.client='';w.soldDate='';w.invNo='';w.payments=[];w.deposit=0;w.repairs=[];logW(w,'Back in stock','')});toast('Back in stock');return}
@@ -602,7 +609,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.shadd!==undefined){save('wigs',{id:uid(),client:'',status:'With client',where:'In shop',type:'Sheitel',bought:today(),sentDate:today(),sentTo:shFilter!=='All'&&shFilter!=='none'?shFilter:'',payments:[],repairs:[],doing:[]});return}
  if(D.seedpp!==undefined){MYPEOPLE.forEach(n=>save('people',{id:uid(),name:n,role:'Other'}));toast('Names added');return}
  if(D.dt){const w=S.wigs[D.dt];if(!w)return;const d=new Set(w.doing||[]);d.has(D.o)?d.delete(D.o):d.add(D.o);const op=b.closest('details');updWig(D.dt,x=>x.doing=[...d]);requestAnimationFrame(()=>{const n=document.querySelector(`[data-dt="${CSS.escape(D.dt)}"]`);if(n)n.closest('details').open=true});return}
- if(D.csv!==undefined){const rows=[['Client name','Client number','Wig number','Sent to','Being done','Date','Back','Total','Deposit','Paid','Balance']];Object.values(S.wigs).forEach(w=>{const c=S.clients[w.client]||{};rows.push([c.name||'',c.phone||'',w.num||'',w.sentTo?person(w.sentTo).name:'',(w.doing||[]).join('; '),w.sentDate||'',w.sentBack?'Yes':'',total(w),num(w.deposit),paid(w),Math.max(0,left(w))])});
+ if(D.csv!==undefined){const rows=[['Client name','Client number','Wig number','Serial','Sent to','Being done','Date','Back','Total','Deposit','Paid','Balance']];Object.values(S.wigs).forEach(w=>{const c=S.clients[w.client]||{};rows.push([c.name||'',c.phone||'',w.num||'',w.serial||'',w.sentTo?person(w.sentTo).name:'',(w.doing||[]).join('; '),w.sentDate||'',w.sentBack?'Yes':'',total(w),num(w.deposit),paid(w),Math.max(0,left(w))])});
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob(['\ufeff'+csvOut(rows)],{type:'text/csv'}));a.download='sheitel-book-'+today()+'.csv';document.body.appendChild(a);a.click();a.remove();return}
  if(D.newout!==undefined){editOut();return}
  if(D.out){editOut(S.sendouts[D.out]);return}

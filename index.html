@@ -49,7 +49,7 @@ main{max-width:1000px;margin:auto;padding:8px max(4vw,16px) 80px}
 .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:16px}
 .stat{background:var(--champ);border-radius:16px;padding:14px 16px;cursor:pointer;border:0;text-align:left;color:var(--ink);font:inherit}
 .stat b{display:block;font:400 30px "DM Serif Display",serif;white-space:nowrap}.stat span{font-size:13px;color:var(--mute)}
-.stat.money b{color:var(--rose)}
+.stat.money{text-align:left}.stat.money b{color:var(--rose)}
 @media(max-width:640px){.stats{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .list{display:grid;gap:10px}
 .row{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:4px 14px;align-items:center;cursor:pointer;text-align:left;color:inherit;font:inherit;width:100%}
@@ -87,7 +87,8 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .x{border:0;background:var(--champ);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:22px;cursor:pointer}
 .sec{border-top:1px solid var(--line);margin-top:18px;padding-top:14px}
 .mini{display:flex;justify-content:space-between;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:15px;align-items:center}
-.mini:last-child{border:0}.mini .paid{color:var(--ok);font-weight:600}
+.mini:last-child{border:0}.pe{grid-template-columns:minmax(0,1fr) minmax(0,1.2fr) minmax(0,1fr) auto;margin:0 0 6px}@media(max-width:520px){.pe{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.mini .paid{color:var(--ok);font-weight:600}
 .add{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) auto;gap:8px;margin-top:8px}
 @media(max-width:520px){.add{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
 .sum{display:flex;gap:18px;flex-wrap:wrap;background:var(--champ);border-radius:12px;padding:12px 14px;margin-top:12px}
@@ -111,6 +112,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
   <button data-v="wigs">Wigs</button>
   <button data-v="clients">Clients</button>
   <button data-v="book">Book</button>
+  <button data-v="money">Money</button>
 </nav>
 <main id="main"></main>
 <div id="ov"><div class="sheet" id="sheet"></div></div>
@@ -120,7 +122,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 <div class="foot"><button type="button" class="btn ghost" id="lr">Forgot password</button><button class="btn">Sign in</button></div><div id="le" class="sub" style="margin-top:10px"></div></form></div>
 <script>
 {
-const S={clients:{},wigs:{},appts:{}};
+const S={clients:{},wigs:{},appts:{},services:{}};
 let db=null,view='today',wigFilter='All',wigSort='new',q='',bookDate=null,canWrite=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -212,6 +214,20 @@ function render(){
   if(odd.length)h+=`<h2>Other times</h2><div class="list">${odd.map(a=>apptRow(a)).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
  }
+ if(view==='money'){
+  const pays=W.flatMap(w=>(w.payments||[]).map(p=>({...p,w}))),mo=today().slice(0,7);
+  const by=list=>{const o={};METHODS.forEach(m=>o[m]=0);list.forEach(p=>o[p.method||'Other']=(o[p.method||'Other']||0)+num(p.amt));return o};
+  const tm=pays.filter(p=>(p.date||'').startsWith(mo)),bm=by(tm),ba=by(pays);
+  const sumv=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  const owe=byName().map(c=>{const cw=W.filter(w=>w.client===c.id);return{c,o:cw.reduce((a,w)=>a+Math.max(0,left(w)),0),t:cw.reduce((a,w)=>a+total(w),0),p:cw.reduce((a,w)=>a+paid(w),0)}}).filter(x=>x.o>0.5).sort((a,b)=>b.o-a.o);
+  h+=`<div class="stats"><div class="stat money"><b>${$$(sumv(bm))}</b><span>Collected this month</span></div><div class="stat"><b>${$$(sumv(ba))}</b><span>Collected all time</span></div><div class="stat money"><b>${$$(owe.reduce((a,x)=>a+x.o,0))}</b><span>Still owed</span></div><div class="stat"><b>${owe.length}</b><span>Clients who owe</span></div></div>
+  <h2>How they paid</h2><div class="list"><div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><b>Method</b><b class="money">This month</b><b class="money">All time</b></div>
+  ${METHODS.map(m=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><span>${m}</span><span class="money">${$$(bm[m]||0)}</span><span class="money">${$$(ba[m]||0)}</span></div>`).join('')}</div>
+  <h2>Who owes</h2><div class="list">${owe.map(x=>`<button class="row" data-client="${esc(x.c.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc(x.c.name)}</div><div class="m">Total ${$$(x.t)} · paid ${$$(x.p)}</div></div><div class="money"><div class="left">${$$(x.o)} owed</div></div></button>`).join('')||'<div class="empty">Nobody owes anything</div>'}</div>
+  <h2>Price list</h2><div class="sub" style="margin-bottom:8px">Set what each service costs. When you add a service to a wig, the price fills in by itself.</div>
+  <div class="list">${Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) 110px auto"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No prices yet — add your services below</div>'}</div>
+  <div class="add" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto"><input id="svn" placeholder="Service (e.g. Wash & set)"><input id="svp" type="number" inputmode="decimal" placeholder="Price"><button class="btn sm" data-addsv>Add</button></div>`;
+ }
  const hadFocus=document.activeElement&&document.activeElement.id==='q',pos=hadFocus?document.activeElement.selectionStart:0;
  m.innerHTML=h;
  if(hadFocus){const i=$('#q');if(i){i.focus();i.setSelectionRange(pos,pos)}}
@@ -263,10 +279,10 @@ function editWig(w,forClient){draft=w?JSON.parse(JSON.stringify(w)):{id:uid(),cl
  ${field('status','Status',d.status,0,STATUS)}${field('where','Where it is',d.where,0,WHERE)}
  ${field('notes','Notes (base, texture, highlights…)',d.notes,'area',0,'full')}</div>
  <div class="sum"><div>Price + repairs<b>${$$(total(d))}</b></div><div>Paid<b>${$$(paid(d))}</b></div><div class="r">Left to pay<b>${$$(Math.max(0,left(d)))}</b></div></div>
- <div class="sec"><h3>Payments</h3>${(d.payments||[]).map((p,i)=>`<div class="mini"><span>${esc(fdate(p.date))} · ${esc(p.method)}</span><span><b>${$$(num(p.amt))}</b> <button class="chip" data-rmp="${i}">Remove</button></span></div>`).join('')||'<div class="sub">No payments yet</div>'}
+ <div class="sec"><h3>Payments</h3><div class="sub" style="margin-bottom:6px">Tap any amount, date or method to change it</div>${(d.payments||[]).map((p,i)=>`<div class="add pe"><input type="number" inputmode="decimal" data-pe="${i}" data-k="amt" value="${esc(p.amt)}" aria-label="Amount"><input type="date" data-pe="${i}" data-k="date" value="${esc(p.date)}" aria-label="Date"><select data-pe="${i}" data-k="method" aria-label="Paid by">${METHODS.map(m=>`<option ${m===p.method?'selected':''}>${m}</option>`).join('')}</select><button class="chip" data-rmp="${i}">Remove</button></div>`).join('')||'<div class="sub">No payments yet</div>'}
  <div class="add"><input id="pa" type="number" inputmode="decimal" placeholder="Amount"><input id="pd" type="date" value="${today()}"><select id="pm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn sm" data-addp>Add</button></div></div>
- <div class="sec"><h3>Repairs</h3>${(d.repairs||[]).map((r,i)=>`<div class="mini"><span>${esc(fdate(r.date))} · ${esc(r.work)}${num(r.cost)?' · '+$$(num(r.cost)):''}</span><span><button class="chip ${r.done?'':'on'}" data-tgr="${i}">${r.done?'Done':'Open'}</button> <button class="chip" data-rmr="${i}">×</button></span></div>`).join('')||'<div class="sub">No repairs</div>'}
- <div class="add"><input id="rw" placeholder="Work (e.g. re-knot, wash & set)"><input id="rc" type="number" inputmode="decimal" placeholder="Cost"><input id="rd" type="date" value="${today()}"><button class="btn sm" data-addr>Add</button></div></div>
+ <div class="sec"><h3>Services &amp; repairs</h3>${(d.repairs||[]).map((r,i)=>`<div class="mini"><span>${esc(fdate(r.date))} · ${esc(r.work)}</span><span style="display:flex;gap:6px;align-items:center"><input type="number" inputmode="decimal" data-re="${i}" value="${esc(r.cost)}" style="width:90px;min-height:38px" aria-label="Cost"><button class="chip ${r.done?'':'on'}" data-tgr="${i}">${r.done?'Done':'Open'}</button> <button class="chip" data-rmr="${i}">×</button></span></div>`).join('')||'<div class="sub">No repairs</div>'}
+ <div class="add"><input id="rw" list="svc" placeholder="Service (pick or type)"><datalist id="svc">${Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">${esc($$(num(v.price)))}</option>`).join('')}</datalist><input id="rc" type="number" inputmode="decimal" placeholder="Cost"><input id="rd" type="date" value="${today()}"><button class="btn sm" data-addr>Add</button></div></div>
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delw="${esc(d.id)}">Delete wig</button>`}<button class="btn" data-savew>Save wig</button></div>`)}
 function keepDraft(){const o=read();Object.assign(draft,{client:o.client,num:o.num,type:o.type,company:o.company,color:o.color,shade:o.shade,length:o.length,cap:o.cap,price:o.price,bought:o.bought,due:o.due,status:o.status,where:o.where,notes:o.notes});return o}
 function newClientFrom(o,key){if(o[key]!=='__new')return o[key];const n=(o.newclient||'').trim();if(!n)return'';const c={id:uid(),name:n};save('clients',c);return c.id}
@@ -281,14 +297,21 @@ document.addEventListener('change',e=>{if(e.target.name==='client'){const n=$('#
  if(e.target.name==='company'){const co=e.target.value.trim(),l=$('#ccs');if(l)l.innerHTML=[...new Set(Object.values(S.wigs).filter(w=>!co||w.company===co).map(w=>w.color).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('')}
  if(e.target.id==='bd'){bookDate=e.target.value||today();render()}
  if(draft&&$('#ov').classList.contains('on')&&['price','status'].includes(e.target.name)){keepDraft();if(e.target.name==='price'){const s=$('#sheet').scrollTop;editWig(draft);$('#sheet').scrollTop=s}}});
-document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){q=e.target.value;render()}
+ if(e.target.id==='rw'){const v=Object.values(S.services).find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase());if(v)$('#rc').value=v.price}});
+document.addEventListener('change',e=>{const t=e.target;if(!draft||!$('#ov').classList.contains('on'))return;
+ if(t.dataset.pe!==undefined){keepDraft();const p=draft.payments[+t.dataset.pe];p[t.dataset.k]=t.dataset.k==='amt'?num(t.value):t.value;const s=$('#sheet').scrollTop;editWig(draft);$('#sheet').scrollTop=s}
+ if(t.dataset.re!==undefined){keepDraft();draft.repairs[+t.dataset.re].cost=num(t.value);const s=$('#sheet').scrollTop;editWig(draft);$('#sheet').scrollTop=s}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.sv===undefined)return;const v=S.services[t.dataset.sv];if(!v)return;const nv={...v,[t.dataset.k]:t.dataset.k==='price'?num(t.value):t.value.trim()};if(nv.name)save('services',nv)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
  if(D.close!==undefined){close();return}
  if(D.go){if(D.go==='book'){view='book';bookDate=today()}else{view='wigs';wigFilter=D.go}render();return}
  if(D.f){wigFilter=D.f;render();return}
+ if(D.addsv!==undefined){const n=$('#svn').value.trim();if(!n){toast('Type the service name');return}save('services',{id:uid(),name:n,price:num($('#svp').value)});toast('Price added');return}
+ if(D.rmsv){if(b.textContent!=='Delete?'){b.textContent='Delete?';return}del('services',D.rmsv);return}
  if(D.sort){wigSort=D.sort;render();return}
  if(D.slot){editAppt(null,{date:bookDate,time:D.slot});return}
  if(D.new==='client'){editClient();return}
@@ -301,7 +324,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.delc){const n=Object.values(S.wigs).filter(w=>w.client===D.delc).length;if(n&&b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';toast(n+' wig(s) belong to this client');return}if(!n&&b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('clients',D.delc);close();return}
  if(D.addp!==undefined){keepDraft();const amt=num($('#pa').value);if(!amt){toast('Enter an amount');return}draft.payments=[...(draft.payments||[]),{amt,date:$('#pd').value||today(),method:$('#pm').value}];editWig(draft);return}
  if(D.rmp){keepDraft();draft.payments.splice(+D.rmp,1);editWig(draft);return}
- if(D.addr!==undefined){keepDraft();const work=$('#rw').value.trim();if(!work){toast('Describe the repair');return}draft.repairs=[...(draft.repairs||[]),{work,cost:num($('#rc').value),date:$('#rd').value||today(),done:false}];draft.status='In for repair';editWig(draft);return}
+ if(D.addr!==undefined){keepDraft();const work=$('#rw').value.trim();if(!work){toast('Describe the repair');return}draft.repairs=[...(draft.repairs||[]),{work,cost:num($('#rc').value),date:$('#rd').value||today(),done:false}];if(/repair|re-?knot|fix|lace|patch/i.test(work))draft.status='In for repair';editWig(draft);return}
  if(D.tgr){keepDraft();const r=draft.repairs[+D.tgr];r.done=!r.done;if(r.done&&draft.status==='In for repair'&&draft.repairs.every(x=>x.done))draft.status='Ready for pickup';editWig(draft);return}
  if(D.rmr){keepDraft();draft.repairs.splice(+D.rmr,1);editWig(draft);return}
  if(D.savew!==undefined){const o=keepDraft();const c=newClientFrom(o,'client');if(!c){toast('Choose a client');return}draft.client=c;save('wigs',draft);close();toast('Wig saved');draft=null;return}
@@ -319,7 +342,7 @@ function startSync(){
  const go=x=>{db=x;
   x.onUser(u=>{if(!u){$('#login').classList.add('on');return}
    $('#login').classList.remove('on');$('#acct').hidden=false;$('#who').textContent=u.email;for(const k in S)S[k]={};render();
-   for(const col of ['clients','wigs','appts'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
+   for(const col of ['clients','wigs','appts','services'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
  if(window.FBX)go(window.FBX);else addEventListener('fbready',()=>go(window.FBX),{once:true});
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#le').textContent='';try{await db.signIn($('#lu').value.trim(),$('#lp').value)}catch(err){$('#le').textContent='Wrong email or password'}});

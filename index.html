@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1700">
+<meta name="app-version" content="20261203-1735">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -116,6 +116,27 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .info{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.info .big{font-size:20px;font-weight:600;color:var(--rose)}.late{color:var(--rose)!important;font-weight:600}
 .slot.off{opacity:.55;border-style:dashed}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+:root{--fs:18px}body{font-size:var(--fs)}
+.btn{font-size:17px;min-height:52px}input,select,textarea{font-size:18px;min-height:52px}nav button{font-size:17px;min-height:50px}
+.bigbar{display:grid;grid-template-columns:2fr 1fr;gap:12px;margin:16px 0 12px}
+.hero{border:0;background:var(--rose);color:#fff;font:700 21px Figtree;border-radius:16px;min-height:66px;padding:12px 18px;cursor:pointer}
+.hero2{border:2px solid var(--line);background:var(--card);color:var(--ink);font:600 19px Figtree;border-radius:16px;min-height:66px;padding:12px 18px;cursor:pointer;text-decoration:none;display:grid;place-items:center}
+.bigsearch{font-size:20px!important;min-height:60px!important;border-radius:14px!important;border:2px solid var(--line)!important}
+.owedline{font-size:19px;margin:14px 2px}.owedline b{color:var(--rose);font-size:24px}
+.ocards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.ocard{text-align:left;border:2px solid var(--line);background:var(--card);border-radius:18px;padding:16px 18px;cursor:pointer;color:var(--ink);font:inherit;display:grid;gap:4px}
+.ocard .on{font:700 22px Figtree}.ocard .od{color:var(--mute);font-size:17px}.ocard .ob{font:700 24px Figtree;margin-top:6px}.ob.owe{color:var(--rose)}.ob.paid{color:var(--ok)}
+.empty.big{font-size:20px;padding:30px}
+.bigbal{display:flex;justify-content:space-between;align-items:center;border:3px solid var(--ok);border-radius:18px;padding:16px 18px;margin:10px 0}.bigbal span{font-size:19px;font-weight:600}.bigbal b{font:700 30px Figtree;color:var(--ok)}.bigbal.owe{border-color:var(--rose)}.bigbal.owe b{color:var(--rose)}
+.slist{display:grid;border:1px solid var(--line);border-radius:14px;overflow:hidden}.slist>div{display:flex;justify-content:space-between;gap:12px;padding:12px 16px;border-top:1px solid var(--line);font-size:18px}.slist>div:first-child{border-top:0}.slist span{color:var(--mute)}.slist .tot{background:var(--champ)}.slist .tot b{font-size:21px}
+.bigbtns{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:16px}
+.wnav{grid-template-columns:1fr 2fr!important}
+label.big{font-size:17px;color:var(--ink);margin-top:12px}.sub.big,.big{font-size:18px}
+.bigin{font-size:21px!important;min-height:60px!important;border-width:2px!important}
+.mchips{display:flex;flex-wrap:wrap;gap:8px}.mchip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:14px;min-height:56px;padding:10px 20px;font:600 18px Figtree;cursor:pointer}.mchip.on{background:var(--rose);border-color:var(--rose);color:#fff}
+.opt.big{min-height:62px;font-size:18px}
+.prog{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 14px}.prog i{height:8px;border-radius:8px;background:var(--line)}.prog i.on{background:var(--rose)}
+@media(max-width:600px){.bigbar{grid-template-columns:1fr}.ocards{grid-template-columns:1fr}}
 .adv{display:none}body.showadv .adv{display:inline-block}nav .more{color:var(--rose)}
 .opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.opt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:50px;font:inherit;color:var(--ink);cursor:pointer}
 .opt .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}.opt.on{border-color:var(--rose)}.opt.on .ck{background:var(--rose);border-color:var(--rose)}
@@ -147,7 +168,7 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
 .foot{display:flex;gap:10px;justify-content:space-between;margin-top:20px;flex-wrap:wrap}
 #note{font-size:13px;color:var(--warn);margin-top:6px}
 #login{position:fixed;inset:0;z-index:40;background:var(--bg);display:none;align-items:center;justify-content:center;padding:16px}#login.on{display:flex}
-#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
+#toast{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
@@ -155,8 +176,7 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
 <body>
 <header>
   <h1>Sheitel Book</h1>
-  <div class="sub">Clients, wigs, payments, repairs and appointments in one place</div>
-  <div id="note"></div><div class="sub" style="margin-top:4px" id="acct" hidden><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
+  <div id="note"></div><div class="sub adv" style="margin-top:4px" id="acct" hidden><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
 </header>
 <nav id="nav">
   <button data-v="orders" class="on">Orders</button>
@@ -362,13 +382,16 @@ function render(){
  }
  if(view==='orders'){
   const ql=oq.toLowerCase().trim();
-  const ords=Object.values(S.wigs).filter(w=>w.client).filter(w=>!ql||[client(w.client).name,w.line,w.color,w.num,w.serial,svcNames(w)].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(b.bought||'').localeCompare(a.bought||''));
-  const sum=k=>ords.reduce((a,w)=>a+k(w),0);
-  h+=`<div class="tools"><input id="oq" placeholder="Search name, brand, code…" value="${esc(oq)}" inputmode="search"><button class="btn" data-neword>+ New order</button><button class="btn ghost" data-prices>Price list</button></div>
-  <div class="stats"><div class="stat"><b>${ords.length}</b><span>Orders</span></div><div class="stat"><b>${$$(sum(total))}</b><span>Total</span></div><div class="stat"><b>${$$(sum(w=>paid(w)))}</b><span>Paid</span></div><div class="stat money"><b>${$$(sum(owes))}</b><span>Balance owed</span></div></div>
-  <div class="scroll" style="margin-top:14px"><table class="mt stack ord"><thead><tr><th>Date</th><th>Client</th><th>Wig brand</th><th>Code</th><th>Services</th><th class="r">Total</th><th class="r">Deposit</th><th class="r">Balance</th></tr></thead><tbody>
-  ${ords.map(w=>{const l=left(w);return `<tr data-ord="${esc(w.id)}"><td class="nw">${esc(fdate(w.bought))}</td><td><b>${esc(client(w.client).name)}</b>${repairBadge(w)}</td><td>${esc(w.line||'')}</td><td>${esc(w.color||'')}</td><td>${esc(svcNames(w))}</td><td class="r">${$$(total(w))}</td><td class="r">${$$(num(w.deposit))}</td><td class="r"><b class="${l>0.5?'owe':'paid'}">${l>0.5?$$(l):l<-0.5?'Credit '+$$(-l):'Paid'}</b></td></tr>`}).join('')||`<tr><td colspan="8" class="sub" style="padding:20px">${ql?'Nothing found':'No orders yet — tap + New order'}</td></tr>`}
-  </tbody></table></div>`;
+  const all=Object.values(S.wigs).filter(w=>w.client);
+  const ords=all.filter(w=>!ql||[client(w.client).name,w.line,w.color,w.num,w.serial,svcNames(w)].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(b.bought||'').localeCompare(a.bought||''));
+  const owedAll=all.reduce((a,w)=>a+owes(w),0);
+  h+=`<div class="bigbar"><button class="hero" data-neword>＋ New order</button><button class="hero2" data-prices>Price list</button></div>
+  <input id="oq" class="bigsearch" placeholder="🔎  Find a client — type her name" value="${esc(oq)}" inputmode="search" autocomplete="off">
+  <div class="owedline">Clients still owe you: <b>${$$(owedAll)}</b></div>
+  <div class="ocards">${ords.map(w=>{const l=left(w);return `<button class="ocard" data-ordv="${esc(w.id)}"><div class="on">${esc(client(w.client).name)}</div>
+   <div class="od">${esc([fdate(w.bought),w.line,w.color&&'code '+w.color].filter(Boolean).join(' · '))}</div>
+   ${svcNames(w)?`<div class="od">${esc(svcNames(w))}</div>`:''}${repairBadge(w)}
+   <div class="ob ${l>0.5?'owe':'paid'}">${l>0.5?'Owes '+$$(l):l<-0.5?'Credit '+$$(-l):'Paid ✓'}</div></button>`}).join('')||`<div class="empty big">${ql?'No client found with that name':'No orders yet.<br>Tap <b>＋ New order</b> to start.'}</div>`}</div>`;
  }
  if(view==='admin'){
   const b=book(),bz=biz(),link=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'book.html';
@@ -514,7 +537,52 @@ function keepOut(){const o=read();const nn=$('#npn');if(nn){bd._nn=nn.value;bd._
 function reOut(){keepOut();const s=$('#sheet').scrollTop;editOut(bd);$('#sheet').scrollTop=s}
 function fromStock(cid){const st=Object.values(S.wigs).filter(w=>w.status==='In stock').sort((a,b)=>String(a.num||a.serial||'').localeCompare(String(b.num||b.serial||''),undefined,{numeric:true}));
  open(hd('Give '+client(cid).name+' a wig from stock')+`<input id="fsq" placeholder="Type serial # or wig #…" inputmode="search" style="margin-bottom:10px"><div class="list" id="fsl">${st.map(w=>`<button class="row fsr" data-fs="${esc(w.id)}" data-c="${esc(cid)}" data-txt="${esc([w.num,w.serial,w.company,w.color].join(' ').toLowerCase())}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(wdesc(w)||'Wig')}</b></span><b>${$$(num(w.price))}</b></button>`).join('')||'<div class="empty">Nothing in stock — add wigs in the Stock tab</div>'}</div>`)}
-let od=null;
+let od=null,wz=1;
+const mChips=(id,sel)=>`<div class="mchips" data-mgroup="${id}">${METHODS.map(m=>`<button type="button" class="mchip ${m===sel?'on':''}" data-mset="${id}" data-m="${m}">${m}</button>`).join('')}</div>`;
+function viewOrder(id){const w=S.wigs[id];if(!w)return;const c=S.clients[w.client]||{},l=left(w),pay=(w.payments||[]);
+ open(`<div class="hd"><h3 style="font-size:26px">${esc(c.name||'')}</h3><button class="x" data-close aria-label="Close">×</button></div>
+ ${repairBadge(w)}
+ <div class="bigbal ${l>0.5?'owe':''}"><span>${l>0.5?'She still owes':'Balance'}</span><b>${l>0.5?$$(l):l<-0.5?'Credit '+$$(-l):'Paid in full ✓'}</b></div>
+ <div class="slist">
+  <div><span>Date</span><b>${esc(fdate(w.bought))}</b></div>
+  ${c.phone?`<div><span>Phone</span><b><a href="tel:${esc(c.phone.replace(/[^\d+]/g,''))}">${esc(c.phone)}</a></b></div>`:''}
+  <div><span>Wig</span><b>${esc([w.line,w.color&&'code '+w.color,w.serial&&'serial '+w.serial].filter(Boolean).join(' · ')||'—')}</b></div>
+  <div><span>Wig price</span><b>${$$(num(w.price))}</b></div>
+  ${(w.repairs||[]).map(r=>`<div><span>${esc(r.work)}</span><b>${$$(num(r.cost))}</b></div>`).join('')}
+  <div class="tot"><span>Total</span><b>${$$(total(w))}</b></div>
+  <div><span>Deposit${w.depMethod?' ('+esc(w.depMethod)+')':''}</span><b>−${$$(num(w.deposit))}</b></div>
+  ${pay.map(p=>`<div><span>Paid ${esc(fdate(p.date))} (${esc(p.method)})</span><b>−${$$(num(p.amt))}</b></div>`).join('')}
+ </div>
+ <div class="bigbtns"><button class="hero" data-paid="${esc(id)}">💵 She paid more</button><button class="hero2" data-sinv="${esc(id)}">📩 Send invoice</button><button class="hero2" data-chg="${esc(id)}">✏️ Change order</button></div>
+ <div class="foot"><span></span><button class="btn ghost" data-close>Close</button></div>`)}
+function paidMore(id){const w=S.wigs[id];open(hd('She paid more')+`<div class="sub big" style="margin-bottom:10px">${esc(client(w.client).name)} owes ${$$(Math.max(0,left(w)))}</div>
+ <label class="big">How much did she pay?<input id="pm_a" type="number" inputmode="decimal" placeholder="$" class="bigin"></label>
+ <div class="big" style="margin:12px 0 6px;font-weight:600">How did she pay?</div>${mChips('pm','Cash')}
+ <div class="bigbtns" style="margin-top:16px"><button class="hero" data-pmsave="${esc(id)}">Save payment ✓</button><button class="hero2" data-ordv="${esc(id)}">Cancel</button></div>`);setTimeout(()=>{const i=$('#pm_a');if(i)i.focus()},50)}
+function wizard(step){wz=step;const d=od,steps=['Who is the client?','Which wig?','What is being done?','Money'];
+ const svT=(d.repairs||[]).reduce((a,r)=>a+num(r.cost),0),tot=num(d.price)+svT;
+ let body='';
+ if(step===1)body=`<label class="big">Client's name<input id="w_c" list="o_cl" class="bigin" value="${esc(d._cname||'')}" placeholder="Type her name" autocomplete="off"><datalist id="o_cl">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+  <label class="big">Phone number <span class="sub">(so you can text her the invoice)</span><input id="w_ph" type="tel" class="bigin" value="${esc(d._phone||'')}"></label>
+  <label class="big">Date<input id="w_d" type="date" class="bigin" value="${esc(d.bought||today())}"></label>`;
+ if(step===2)body=`<div class="big" style="font-weight:600;margin-bottom:6px">Wig brand</div><div class="mchips">${lines().map(l=>`<button type="button" class="mchip ${l===d.line?'on':''}" data-wline="${esc(l)}">${esc(l)}</button>`).join('')}</div>
+  <label class="big">${lines().length?'Or type a new brand':'Brand'}<input id="w_b" class="bigin" value="${esc(lines().includes(d.line)?'':d.line||'')}" placeholder="e.g. Delia"></label>
+  <label class="big">Wig code<input id="w_k" class="bigin" value="${esc(d.color||'')}" placeholder="e.g. 42"></label>
+  <label class="big">Serial number <span class="sub">(on the tag — if you have it)</span><input id="w_s" class="bigin" value="${esc(d.serial||'')}"></label>
+  <label class="big">Wig price $<input id="w_p" type="number" inputmode="decimal" class="bigin" value="${esc(d.price||'')}" placeholder="0 if she brought her own wig"></label>`;
+ if(step===3){const has=n=>(d.repairs||[]).some(r=>r.work===n);body=CATS.map(([c,lab])=>{const L=svcOf(c);return `<div class="big" style="font-weight:600;margin:10px 0 6px">${lab}</div>${L.length?`<div class="opts">${L.map(v=>`<button type="button" class="opt big ${has(v.name)?'on':''}" data-otog="${esc(v.name)}" data-p="${esc(num(v.price))}" data-c="${c}"><span class="ck">${has(v.name)?'✓':''}</span><span>${esc(v.name)}</span><b>${$$(num(v.price))}</b></button>`).join('')}</div>`:`<div class="sub big">None yet — add them in the <b>Price list</b> first.</div>`}`}).join('')+`<div class="tally big" style="margin-top:16px"><div><span>Wig</span><b>${$$(num(d.price))}</b></div><div><span>Work</span><b>${$$(svT)}</b></div><div class="tt"><span>Total</span><b>${$$(tot)}</b></div></div>`}
+ if(step===4)body=`<div class="tally big"><div class="tt"><span>Total</span><b>${$$(tot)}</b></div></div>
+  <label class="big" style="margin-top:12px">How much did she give now (deposit)?<input id="w_dep" type="number" inputmode="decimal" class="bigin" value="${esc(d.deposit||'')}" placeholder="0"></label>
+  <div class="big" style="margin:10px 0 6px;font-weight:600">How did she pay?</div>${mChips('wdm',d.depMethod||'Cash')}
+  <div class="bigbal ${tot-num(d.deposit)>0.5?'owe':''}" style="margin-top:14px"><span>She will still owe</span><b id="w_bal">${$$(Math.max(0,tot-num(d.deposit)))}</b></div>`;
+ open(`<div class="hd"><div><div class="sub">Step ${step} of 4</div><h3 style="font-size:26px">${steps[step-1]}</h3></div><button class="x" data-close aria-label="Close">×</button></div>
+ <div class="prog">${[1,2,3,4].map(i=>`<i class="${i<=step?'on':''}"></i>`).join('')}</div>${body}
+ <div class="bigbtns wnav">${step>1?'<button class="hero2" data-wback>‹ Back</button>':'<span></span>'}${step<4?'<button class="hero" data-wnext>Next ›</button>':'<button class="hero" data-wsave>Save order ✓</button>'}</div>`);
+ setTimeout(()=>{const f=$('#sheet .bigin');if(f&&step!==3&&!f.value)f.focus()},60)}
+function keepWiz(){const g=id=>{const e=$('#'+id);return e?e.value.trim():null};
+ if(wz===1){od._cname=g('w_c');od._phone=g('w_ph');od.bought=g('w_d')||today();const c=byName().find(c=>c.name.toLowerCase()===(od._cname||'').toLowerCase());if(c&&!od._phone)od._phone=c.phone||''}
+ if(wz===2){const nb=g('w_b');if(nb)od.line=nb;od.color=g('w_k');od.serial=g('w_s');od.price=num(g('w_p'))}
+ if(wz===4){od.deposit=num(g('w_dep'))}}
 function editOrder(w){od=w?JSON.parse(JSON.stringify(w)):{id:uid(),client:'',bought:today(),line:'',color:'',price:'',deposit:'',depMethod:'Cash',repairs:[],payments:[],status:'With client',where:'With client',type:'Sheitel'};drawOrder()}
 function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client).name:(d._cname||'');
  const svT=(d.repairs||[]).reduce((a,r)=>a+num(r.cost),0),tot=num(d.price)+svT,pay=(d.payments||[]).reduce((a,p)=>a+num(p.amt),0),bal=tot-num(d.deposit)-pay;
@@ -704,6 +772,7 @@ document.addEventListener('input',e=>{if(['o_p','o_dep'].includes(e.target.id))l
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bi===undefined||t.dataset.k!=='serial'||!bd)return;const i=bd.items[+t.dataset.bi],w=findSerial(t.value);i.wig=w?w.id:'';if(w){i.code=i.code||w.color||''}reOut()});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bc===undefined||!bd)return;bd.items[+t.dataset.bc].bill=t.checked;reOut()});
 document.addEventListener('input',e=>{if(e.target.id!=='itx')return;const v=encodeURIComponent(e.target.value),a=$('#iwa'),b=$('#ism');if(a)a.href=a.href.replace(/text=.*$/,'text='+v);if(b)b.href=b.href.replace(/body=.*$/,'body='+v)});
+document.addEventListener('input',e=>{if(e.target.id!=='w_dep'||!od)return;const tot=num(od.price)+(od.repairs||[]).reduce((a,r)=>a+num(r.cost),0),b=tot-num(e.target.value);$('#w_bal').textContent=$$(Math.max(0,b));$('#w_bal').parentElement.classList.toggle('owe',b>0.5)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -723,7 +792,18 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.fromstock){fromStock(D.fromstock);return}
  if(D.fs){const w=S.wigs[D.fs];if(w)sellWig({...w,client:D.c});return}
  if(D.moretabs!==undefined){let a=false;try{a=localStorage.getItem('sb_adv')==='1'}catch(e){}try{localStorage.setItem('sb_adv',a?'0':'1')}catch(e){}if(a&&['today','stock','wigs','sheet','out','admin'].includes(view))view='orders';render();return}
- if(D.neword!==undefined){editOrder();return}
+ if(D.neword!==undefined){od={id:uid(),client:'',bought:today(),line:'',color:'',price:'',deposit:'',depMethod:'Cash',repairs:[],payments:[],status:'With client',where:'With client',type:'Sheitel'};wizard(1);return}
+ if(D.wnext!==undefined){keepWiz();if(wz===1&&!od._cname){toast("Type the client's name");return}wizard(wz+1);return}
+ if(D.wback!==undefined){keepWiz();wizard(wz-1);return}
+ if(D.wline){keepWiz();od.line=D.wline;wizard(2);return}
+ if(D.mset){b.parentElement.querySelectorAll('.mchip').forEach(x=>x.classList.toggle('on',x===b));if(D.mset==='wdm'&&od)od.depMethod=D.m;return}
+ if(D.wsave!==undefined){keepWiz();const n=od._cname;let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n,phone:od._phone||''};save('clients',c)}else if(od._phone&&od._phone!==(c.phone||'')){c={...c,phone:od._phone};save('clients',c)}
+  if(od.line)addLine(od.line);const w={...od,client:c.id};delete w._cname;delete w._phone;if(num(w.deposit))w.depDate=w.bought;save('wigs',w);od=null;toast('Order saved ✓');setTimeout(()=>viewOrder(w.id),30);return}
+ if(D.ordv){viewOrder(D.ordv);return}
+ if(D.paid){paidMore(D.paid);return}
+ if(D.pmsave){const a=num($('#pm_a').value);if(!a){toast('Type how much she paid');return}const m=($('[data-mgroup=pm] .on')||{}).dataset?.m||'Cash';updWig(D.pmsave,x=>{x.payments=[...(x.payments||[]),{amt:a,method:m,date:today()}]});toast('Payment saved ✓');setTimeout(()=>viewOrder(D.pmsave),30);return}
+ if(D.sinv){od=JSON.parse(JSON.stringify(S.wigs[D.sinv]));const c=S.clients[od.client]||{};od._cname=c.name||'';od._phone=c.phone||'';drawOrder();sendInvoice();return}
+ if(D.chg){editOrder(S.wigs[D.chg]);return}
  if(D.oinv!==undefined){sendInvoice();return}
  if(D.iback2!==undefined){drawOrder();return}
  if(D.icopy!==undefined){const t=$('#itx');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select all and copy')})}catch(e){t.select()}return}
@@ -731,6 +811,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.plback!==undefined){drawOrder();return}
  if(D.pladd){const n=$('#pn_'+D.pladd).value.trim();if(!n){toast('Type the name');return}save('services',{id:uid(),name:n,price:num($('#pp_'+D.pladd).value),cat:D.pladd,online:false});setTimeout(()=>priceList(priceList.back),30);return}
  if(D.plq){save('services',{id:uid(),name:D.n,price:'',cat:D.plq,online:false});setTimeout(()=>priceList(priceList.back),30);return}
+ if(D.otog&&$('#sheet .prog')){const i=(od.repairs||[]).findIndex(r=>r.work===D.otog);if(i>=0)od.repairs.splice(i,1);else od.repairs=[...(od.repairs||[]),{work:D.otog,cost:num(D.p),cat:D.c,date:od.bought||today(),done:false}];const st=$('#sheet').scrollTop;wizard(3);$('#sheet').scrollTop=st;return}
  if(D.otog){keepOrder();const i=(od.repairs||[]).findIndex(r=>r.work===D.otog);if(i>=0)od.repairs.splice(i,1);else od.repairs=[...(od.repairs||[]),{work:D.otog,cost:num(D.p),cat:D.c,date:od.bought||today(),done:false}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;return}
  if(D.opay!==undefined){keepOrder();const a=num($('#o_pa').value);if(!a){toast('Enter an amount');return}od.payments=[...(od.payments||[]),{amt:a,method:$('#o_pm').value,date:today()}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;toast('Payment added — tap Save');return}
  if(D.osave!==undefined){keepOrder();const n=od._cname;if(!n){toast("Type the client's name");return}let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n,phone:od._phone||''};save('clients',c)}else if(od._phone&&od._phone!==(c.phone||'')){c={...c,phone:od._phone};save('clients',c)}

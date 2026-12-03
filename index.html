@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1500">
+<meta name="app-version" content="20261203-1540">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -125,6 +125,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .ord .owe{color:var(--rose)}.ord .paid{color:var(--ok)}.ord tbody tr{cursor:pointer}
 .pl{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto!important;margin-top:6px}
 .rbadge{display:table;margin:4px 0;background:light-dark(#fde6d2,#4a2e17);color:var(--warn);border-radius:10px;padding:4px 10px;font-size:13px;font-weight:600}.rbadge.back{background:light-dark(#dcf1e4,#173a28);color:var(--ok)}
+.billrow{background:var(--champ);border-radius:10px;padding:8px 10px}
 .match{background:light-dark(#dcf1e4,#173a28);color:var(--ok);border-radius:10px;padding:6px 10px;font-size:14px;font-weight:600}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
@@ -198,7 +199,7 @@ let secF='All',mPer='day',mDay=null,shFilter='All',calM=null,stFilter='In stock'
 const biz=()=>S.settings.main||{};
 const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const DEFH=[{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'13:00'},{on:0,o:'10:00',c:'19:00'}];
-const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','Pickup','Wash & set','Repair drop-off'],auto:true,open:true,...(S.settings.booking||{})});
+const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','Pickup','Wash & set','Repair drop-off'],auto:true,open:true,charge:false,...(S.settings.booking||{})});
 const toM=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
 function slotsFor(d){const b=book();if(b.daysOff.includes(d))return[];const [y,m,dd]=d.split('-').map(Number),h=b.hours[new Date(y,m-1,dd).getDay()]||{};if(!h.on)return[];const out=[];for(let t=toM(h.o);t+num(b.slot)<=toM(h.c);t+=num(b.slot)||30)out.push(pad(Math.floor(t/60))+':'+pad(t%60));return out}
 let pubT=null;const pubLater=()=>{clearTimeout(pubT);pubT=setTimeout(publish,1500)};
@@ -214,7 +215,7 @@ function acceptReq(r,quiet){let c=byName().find(c=>(r.phone&&(c.phone||'').repla
  save('appts',{id:'r_'+r.id,client:c.id,date:r.date,time:r.time,type:(r.services&&r.services.length?r.services.join(', '):r.type)||'Appointment',mins:num(r.mins)||'',notes:[r.notes,num(r.total)?'Est. '+$$(num(r.total)):'','Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);if(!quiet)toast('Booked '+r.name)}
 let autoBusy=false;function autoAccept(){if(!book().auto||autoBusy)return;const rq=Object.values(S.requests).filter(r=>!r.status&&r.name&&r.date);if(!rq.length)return;autoBusy=true;rq.forEach(r=>acceptReq(r,true));toast(rq.length+' new online booking'+(rq.length===1?'':'s')+' added to the calendar');setTimeout(()=>autoBusy=false,3000)}
 function saveSettings(){if(!$('#bzn'))return;const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
- const nb={...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked};
+ const nb={...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked,charge:$('#bcharge').checked};
  const nz={...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()};
  if(JSON.stringify(nb)!==JSON.stringify({...bb,id:'booking'}))save('settings',nb);
  if(JSON.stringify(nz)!==JSON.stringify({...biz(),id:'main'}))save('settings',nz)}
@@ -253,6 +254,10 @@ function repairBadge(w){const o=outItem(w.id);if(o)return `<div class="rbadge">�
  if(w.sentTo&&!w.sentBack)return `<div class="rbadge">🔧 At ${esc(person(w.sentTo).name)}${(w.doing||[]).length?' · '+esc(w.doing.join(', ')):''}</div>`;
  const last=Object.values(S.sendouts).flatMap(b=>(b.items||[]).filter(i=>i.wig===w.id&&i.back).map(i=>({b,i}))).sort((a,b)=>(b.i.backDate||'').localeCompare(a.i.backDate||''))[0];
  return last?`<div class="rbadge back">✓ Back from ${esc(person(last.b.person).name)} ${esc(fdate(last.i.backDate))}${last.i.work?' · '+esc(last.i.work):''}</div>`:''}
+function syncBilling(bb){(bb.items||[]).forEach((i,k)=>{if(!i.wig||!S.wigs[i.wig])return;const src=bb.id+':'+k,bill=i.bill??book().charge,amt=num(i.billAmt)||num(i.cost);
+ const w=S.wigs[i.wig],has=(w.repairs||[]).findIndex(r=>r.src===src);
+ if(bill&&w.client){const line={work:(i.work||'Repair')+' — '+person(bb.person).name,cost:amt,date:bb.sent||today(),done:!!i.back,src};if(has<0||JSON.stringify(w.repairs[has])!==JSON.stringify(line))updWig(i.wig,x=>{const j=(x.repairs||[]).findIndex(r=>r.src===src);if(j<0)x.repairs=[...(x.repairs||[]),line];else x.repairs[j]=line})}
+ else if(has>=0)updWig(i.wig,x=>{x.repairs=x.repairs.filter(r=>r.src!==src)})})}
 function syncWigStatus(bb){(bb.items||[]).forEach(i=>{if(!i.wig||!S.wigs[i.wig])return;const w=S.wigs[i.wig];
  if(!i.back&&w.status!=='In for repair')updWig(i.wig,x=>{x.prevStatus=x.status;x.status='In for repair';x.where='At '+person(bb.person).name});
  else if(i.back&&w.status==='In for repair'&&!outItem(i.wig))updWig(i.wig,x=>{x.status=x.client?'Ready for pickup':'In stock';x.where=x.client?'In shop':'In shop'})})}
@@ -371,6 +376,8 @@ function render(){
   <div class="tools"><input id="blink" value="${esc(link)}" readonly><button class="btn" data-copy>Copy link</button><a class="btn ghost" href="${esc(link)}" target="_blank" style="text-decoration:none">Open</a></div>
   <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bopen" ${b.open?'checked':''} style="width:22px;min-height:22px"> Online booking is on</label>
   <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bauto" ${b.auto?'checked':''} style="width:22px;min-height:22px"> Put online bookings straight on my calendar (turn off to approve each one)</label>
+  <h2>Repairs</h2><label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bcharge" ${b.charge?'checked':''} style="width:22px;min-height:22px"> When I send a client's wig out for repair or color, add the cost to the client's bill</label>
+  <div class="sub">You can still turn it on or off for each wig when you send it.</div>
   <h2>Business details</h2><div class="grid"><label>Business name<input id="bzn" value="${esc(bz.name||'')}"></label><label>Phone<input id="bzp" type="tel" value="${esc(bz.phone||'')}"></label><label class="full">Address<input id="bza" value="${esc(bz.address||'')}"></label></div>
   <h2>Hours</h2><div class="list">${DAYN.map((d,i)=>{const x=b.hours[i]||DEFH[i];return `<div class="row hrs" style="cursor:default"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" data-hon="${i}" ${x.on?'checked':''} style="width:22px;min-height:22px">${d}</label><input type="time" data-ho="${i}" value="${esc(x.o)}" aria-label="${d} open"><input type="time" data-hc="${i}" value="${esc(x.c)}" aria-label="${d} close"></div>`}).join('')}</div>
   <div class="grid" style="margin-top:12px"><label>Appointment length<select id="bslot">${[15,20,30,45,60,90].map(m=>`<option value="${m}" ${num(b.slot)===m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
@@ -495,6 +502,7 @@ function editOut(b){bd=b?JSON.parse(JSON.stringify(b)):{id:uid(),person:'',sent:
  <div class="grid"><label class="full">From the book<select data-bi="${k}" data-k="wig">${wo.map(([v,t])=>`<option value="${esc(v)}" ${v===i.wig?'selected':''}>${esc(t)}</option>`).join('')}</select></label>
  <label>Serial #<input data-bi="${k}" data-k="serial" value="${esc(i.serial)}" placeholder="type serial — finds the client"></label><label>Color code<input data-bi="${k}" data-k="code" value="${esc(i.code)}"></label>
  ${i.wig&&S.wigs[i.wig]?`<div class="full match">✓ ${esc(S.wigs[i.wig].client?client(S.wigs[i.wig].client).name+'’s wig':'Wig in stock')} — ${esc(wdesc(S.wigs[i.wig]))}</div>`:i.serial?'<div class="full sub">Not in the book — will be tracked by serial only</div>':''}
+ ${i.wig&&S.wigs[i.wig]&&S.wigs[i.wig].client?`<label class="full billrow"><span style="display:flex;gap:8px;align-items:center;color:var(--ink);font-size:15px"><input type="checkbox" data-bc="${k}" ${(i.bill??book().charge)?'checked':''} style="width:22px;min-height:22px"> Bill ${esc(client(S.wigs[i.wig].client).name)} for this</span>${(i.bill??book().charge)?`<input type="number" inputmode="decimal" data-bi="${k}" data-k="billAmt" value="${esc(i.billAmt??'')}" placeholder="Charge client $ (same as cost if blank)">`:''}</label>`:''}
  <label>What to do<input data-bi="${k}" data-k="work" value="${esc(i.work)}" list="svc3" placeholder="e.g. color, re-knot, set"></label><label>Cost ($)<input type="number" inputmode="decimal" data-bi="${k}" data-k="cost" value="${esc(i.cost)}"></label></div></div>`).join('')}
  <datalist id="svc3">${Object.values(S.services).map(v=>`<option value="${esc(v.name)}">`).join('')}</datalist>
  <div class="tools"><button class="btn ghost sm" data-iadd>+ Add another wig</button><button class="btn ghost sm" data-iall>Mark all back</button></div></div>
@@ -680,10 +688,11 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-mdd],tr
 document.addEventListener('change',e=>{if(e.target.id==='mday'&&e.target.value){mDay=e.target.value;mPer='day';render()}});
 document.addEventListener('input',e=>{if(e.target.id!=='fsq')return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.fsr').forEach(r=>r.style.display=!q||r.dataset.txt.includes(q)?'':'none')});
 document.addEventListener('change',e=>{if(e.target.name==='line'){const n=e.target.closest('#sheet').querySelector('.nl');if(n)n.style.display=e.target.value==='__new'?'grid':'none'}});
-document.addEventListener('change',e=>{if(view==='admin'&&e.target.closest('main')&&['bzn','bzp','bza','bslot','bopen','bauto'].includes(e.target.id)||e.target.matches('[data-hon],[data-ho],[data-hc]'))saveSettings()});
+document.addEventListener('change',e=>{if(view==='admin'&&e.target.closest('main')&&['bzn','bzp','bza','bslot','bopen','bauto','bcharge'].includes(e.target.id)||e.target.matches('[data-hon],[data-ho],[data-hc]'))saveSettings()});
 document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-ord]');if(tr&&S.wigs[tr.dataset.ord])editOrder(S.wigs[tr.dataset.ord])});
 document.addEventListener('input',e=>{if(['o_p','o_dep'].includes(e.target.id))liveOrder();if(e.target.id==='oq'){oq=e.target.value;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bi===undefined||t.dataset.k!=='serial'||!bd)return;const i=bd.items[+t.dataset.bi],w=findSerial(t.value);i.wig=w?w.id:'';if(w){i.code=i.code||w.color||''}reOut()});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bc===undefined||!bd)return;bd.items[+t.dataset.bc].bill=t.checked;reOut()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -743,7 +752,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.iall!==undefined){bd.items.forEach(i=>{if(!i.back){i.back=true;i.backDate=today()}});reOut();return}
  if(D.saveout!==undefined){keepOut();if(bd.person==='__new'){const n=$('#npn').value.trim();if(!n){toast('Type her name');return}const p={id:uid(),name:n,role:$('#npr').value};save('people',p);bd.person=p.id}delete bd._nn;delete bd._nr;
   if(!bd.person){toast('Who is it going to?');return}bd.items=bd.items.filter(i=>i.wig||i.serial||i.code||i.work);if(!bd.items.length){toast('Add at least one wig');reOut();return}
-  bd.items.forEach(i=>{if(!i.wig&&i.serial){const w=findSerial(i.serial);if(w)i.wig=w.id}});const sv=bd;save('sendouts',sv);syncWigStatus(sv);close();toast('Saved');bd=null;return}
+  bd.items.forEach(i=>{if(!i.wig&&i.serial){const w=findSerial(i.serial);if(w)i.wig=w.id}});const sv=bd;sv.items.forEach(i=>{if(i.bill===undefined&&i.wig)i.bill=book().charge});save('sendouts',sv);syncWigStatus(sv);syncBilling(sv);close();toast('Saved');bd=null;return}
  if(D.delout){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('sendouts',D.delout);close();return}
  if(D.ppo){D.ppo==='new'?editPerson(null):viewPerson(D.ppo);return}
  if(D.ppedit){editPerson(S.people[D.ppedit]);return}

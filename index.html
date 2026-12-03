@@ -104,6 +104,9 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .hrs{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
 .svr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px auto}.svh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px 44px;gap:8px;padding:0 17px;font-size:12px;color:var(--mute);font-weight:600}
 @media(max-width:520px){.svr{grid-template-columns:minmax(0,1fr) 70px 64px 34px auto}.svh{grid-template-columns:minmax(0,1fr) 70px 64px 34px 44px}}
+.wtot{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}.lnk{background:none;border:0;padding:0 0 8px;font:600 16px Figtree;color:var(--ink);cursor:pointer;text-align:left}
+.tdb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}.tdb input,.tdb select{min-height:42px}.balbox{display:grid;padding-bottom:6px}.balbox b{font-size:20px;white-space:nowrap}
+@media(max-width:520px){.tdb{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -361,7 +364,7 @@ function render(){
   <h2>Came back</h2><div class="list">${done.slice(0,30).map(outRow).join('')||'<div class="empty">Nothing yet</div>'}</div>`;
  }
  if(view==='money'){
-  const pays=W.flatMap(w=>(w.payments||[]).map(p=>({...p,w}))),mo=today().slice(0,7);
+  const pays=W.flatMap(w=>[...(num(w.deposit)?[{amt:num(w.deposit),method:w.depMethod||'Cash',date:w.depDate||w.sentDate||w.soldDate||w.bought,w}]:[]),...(w.payments||[]).map(p=>({...p,w}))]),mo=today().slice(0,7);
   const by=list=>{const o={};METHODS.forEach(m=>o[m]=0);list.forEach(p=>o[p.method||'Other']=(o[p.method||'Other']||0)+num(p.amt));return o};
   const tm=pays.filter(p=>(p.date||'').startsWith(mo)),bm=by(tm),ba=by(pays);
   const sumv=o=>Object.values(o).reduce((a,b)=>a+b,0);
@@ -451,6 +454,11 @@ function editClient(c){c=c||{id:uid(),name:''};const isNew=!S.clients[c.id];
  <div class="sec"><div class="hd" style="margin:0 0 8px"><h3>Appointments</h3><button class="btn sm" data-new="appt" data-for="${esc(c.id)}">+ Book</button></div><div class="list">${ca.map(a=>apptRow(a,1)).join('')||'<div class="sub">None yet</div>'}</div></div>`}
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delc="${esc(c.id)}">Delete client</button>`}<button class="btn" data-savec="${esc(c.id)}">Save</button></div>`)}
 
+function sumHtml(cw){const t=cw.reduce((a,w)=>a+total(w),0),d=cw.reduce((a,w)=>a+num(w.deposit),0),p=cw.reduce((a,w)=>a+paid(w),0),l=t-p;
+ return `<div>Total<b>${$$(t)}</b></div><div>Deposit<b>${$$(d)}</b></div><div>Paid in all<b>${$$(p)}</b></div><div class="r">${l<-0.5?'Credit':'Balance'}<b>${$$(Math.abs(l))}</b></div>`}
+function balHtml(w){const t=total(w),p=paid(w),l=t-p;
+ if(!num(w.price)&&!repCost(w))return `<span class="sub">Balance</span><b>${p?'Enter total':'—'}</b>`;
+ return l<-0.5?`<span class="sub">Credit</span><b class="paid">${$$(-l)}</b>`:l>0.5?`<span class="sub">Balance</span><b style="color:var(--rose)">${$$(l)}</b>`:`<span class="sub">Balance</span><b class="paid">Paid in full</b>`}
 function clientMoney(c,cw){
  const wl=w=>(w.num?'#'+w.num+' ':'')+(w.type||'Wig')+(w.color?' · '+w.color:'');
  const spent=cw.reduce((s,w)=>s+total(w),0),pd=cw.reduce((s,w)=>s+paid(w),0);
@@ -459,8 +467,13 @@ function clientMoney(c,cw){
  const pays=cw.flatMap(w=>(w.payments||[]).map((p,i)=>({p,i,w}))).sort((a,b)=>(b.p.date||'').localeCompare(a.p.date||''));
  const svcs=cw.flatMap(w=>(w.repairs||[]).map((r,i)=>({r,i,w}))).sort((a,b)=>(b.r.date||'').localeCompare(a.r.date||''));
  const wsel=id=>cw.length>1?`<select class="cw">${cw.map(w=>`<option value="${esc(w.id)}" ${w.id===id?'selected':''}>${esc(wl(w))}</option>`).join('')}</select>`:'';
- return `<div class="sum"><div>Total<b>${$$(spent)}</b></div><div>Paid<b>${$$(pd)}</b></div><div class="r">Owes<b>${$$(Math.max(0,spent-pd))}</b></div></div>
- <div class="sec"><h3>Each wig</h3>${cw.map(w=>`<button class="mini" data-wig="${esc(w.id)}" style="width:100%;background:none;border:0;border-bottom:1px solid var(--line);color:inherit;font:inherit;cursor:pointer;text-align:left"><span>${esc(wl(w))}<br><span class="sub">Wig ${$$(num(w.price))} + services ${$$(repCost(w))} · paid ${$$(paid(w))}</span></span><span>${left(w)>0.5?`<b style="color:var(--rose)">${$$(left(w))} owes</b>`:'<b class="paid">Paid</b>'}</span></button>`).join('')||'<div class="sub">No wigs yet</div>'}</div>
+ return `<div class="sum" id="csum">${sumHtml(cw)}</div>
+ <div class="sec"><h3>Each wig</h3>${cw.map(w=>{const other=(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);return `<div class="wtot"><button class="lnk" data-wig="${esc(w.id)}">${esc(wl(w))} ›</button>
+ <div class="tdb"><label>Total $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="price" value="${esc(w.price||'')}" placeholder="0"></label>
+ <label>Deposit $<input type="number" inputmode="decimal" data-cw="${esc(w.id)}" data-k="deposit" value="${esc(w.deposit||'')}" placeholder="0"></label>
+ <label>Deposit by<select data-cw="${esc(w.id)}" data-k="depMethod">${METHODS.map(m=>`<option ${m===(w.depMethod||'Cash')?'selected':''}>${m}</option>`).join('')}</select></label>
+ <div class="balbox" data-bal="${esc(w.id)}">${balHtml(w)}</div></div>
+ ${other||repCost(w)?`<div class="sub">${repCost(w)?'Services '+$$(repCost(w))+' (added to total) · ':''}${other?'Other payments '+$$(other):''}</div>`:''}</div>`}).join('')||'<div class="sub">No wigs yet</div>'}</div>
  ${cw.length?`<div class="sec"><h3>Payments</h3><div class="sub" style="margin-bottom:6px">Tap an amount, date or method to fix it</div>
  ${pays.map(({p,i,w})=>`<div class="add pe"><input type="number" inputmode="decimal" data-cpe="${esc(w.id)}" data-i="${i}" data-k="amt" value="${esc(p.amt)}" aria-label="Amount"><input type="date" data-cpe="${esc(w.id)}" data-i="${i}" data-k="date" value="${esc(p.date)}" aria-label="Date"><select data-cpe="${esc(w.id)}" data-i="${i}" data-k="method" aria-label="Paid by">${METHODS.map(m=>`<option ${m===p.method?'selected':''}>${m}</option>`).join('')}</select><button class="chip" data-cpr="${esc(w.id)}" data-i="${i}">Remove</button>${cw.length>1?`<div class="sub" style="grid-column:1/-1;margin-top:-4px">for ${esc(wl(w))}</div>`:''}</div>`).join('')||'<div class="sub">No payments yet</div>'}
  <div class="add" id="cpay"><input id="cpa" type="number" inputmode="decimal" placeholder="Amount"><select id="cpm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select><input id="cpd" type="date" value="${today()}">${wsel(first)}<button class="btn sm" data-cpa>Add payment</button></div></div>
@@ -476,6 +489,7 @@ function clientHistory(c,cw,ca){
  const ev=[],wl=w=>(w.num?'#'+w.num+' ':'')+[w.company,w.color&&'color '+w.color].filter(Boolean).join(' ');
  Object.values(S.sendouts).forEach(b=>(b.items||[]).forEach(i=>{const w=cw.find(x=>x.id===i.wig);if(!w)return;ev.push([b.sent,'Out','Sent to '+pname(b.person)+(i.work?' for '+i.work:'')+' — '+wl(w),'']);if(i.back)ev.push([i.backDate||b.sent,'Back','Back from '+person(b.person).name+' — '+wl(w),''])}));
  cw.forEach(w=>{if(w.bought)ev.push([w.bought,'Bought','Bought '+(w.type||'wig')+' '+wl(w),num(w.price)?$$(num(w.price)):'']);
+  if(num(w.deposit))ev.push([w.depDate||w.bought,'Paid','Deposit ('+(w.depMethod||'Cash')+') for '+wl(w),$$(num(w.deposit))]);
   (w.payments||[]).forEach(p=>ev.push([p.date,'Paid','Paid ('+p.method+') for '+wl(w),$$(num(p.amt))]));
   (w.repairs||[]).forEach(r=>ev.push([r.date,'Repair',(/repair|re-?knot|fix|lace|patch/i.test(r.work)?'Sent in for repair: ':'Service: ')+r.work+' — '+wl(w)+(r.done?' (done)':' (open)'),num(r.cost)?$$(num(r.cost)):'']))});
  ca.forEach(a=>ev.push([a.date,'Appt','Appointment: '+(a.type||'')+' at '+ftime(a.time)+(a.done?' (done)':''),'']));
@@ -493,7 +507,7 @@ function editWig(w,forClient){draft=w?JSON.parse(JSON.stringify(w)):{id:uid(),cl
  ${field('shade','Color description',d.shade)}${field('length','Length',d.length)}
  <datalist id="cos">${[...new Set(Object.values(S.wigs).map(w=>w.company).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
  <datalist id="ccs">${[...new Set(Object.values(S.wigs).filter(w=>!d.company||w.company===d.company).map(w=>w.color).filter(Boolean))].sort().map(c=>`<option value="${esc(c)}">`).join('')}</datalist>
- ${field('cap','Cap size',d.cap)}${field('price','Price ($)',d.price,'number')}
+ ${field('cap','Cap size',d.cap)}${field('price','Total price ($)',d.price,'number')}${field('deposit','Deposit ($)',d.deposit||'','number')}
  ${field('bought','Bought on',d.bought,'date')}${field('due','Ready by',d.due,'date')}
  ${field('status','Status',d.status,0,STATUS)}${field('where','Where it is',d.where,0,WHERE)}
  ${field('notes','Notes (base, texture, highlights…)',d.notes,'area',0,'full')}</div>
@@ -503,7 +517,7 @@ function editWig(w,forClient){draft=w?JSON.parse(JSON.stringify(w)):{id:uid(),cl
  <div class="sec"><h3>Services &amp; repairs</h3>${(d.repairs||[]).map((r,i)=>`<div class="mini"><span>${esc(fdate(r.date))} · ${esc(r.work)}</span><span style="display:flex;gap:6px;align-items:center"><input type="number" inputmode="decimal" data-re="${i}" value="${esc(r.cost)}" style="width:90px;min-height:38px" aria-label="Cost"><button class="chip ${r.done?'':'on'}" data-tgr="${i}">${r.done?'Done':'Open'}</button> <button class="chip" data-rmr="${i}">×</button></span></div>`).join('')||'<div class="sub">No repairs</div>'}
  <div class="add"><input id="rw" list="svc" placeholder="Service (pick or type)"><datalist id="svc">${Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<option value="${esc(v.name)}">${esc($$(num(v.price)))}</option>`).join('')}</datalist><input id="rc" type="number" inputmode="decimal" placeholder="Cost"><input id="rd" type="date" value="${today()}"><button class="btn sm" data-addr>Add</button></div></div>
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-delw="${esc(d.id)}">Delete wig</button>`}<span style="display:flex;gap:8px;flex-wrap:wrap">${!isNew&&d.client?`<button class="btn ghost" data-mkinv="${esc(d.id)}">Invoice</button>`:''}<button class="btn" data-savew>Save wig</button></span></div>`)}
-function keepDraft(){const o=read();Object.assign(draft,{client:o.client,num:o.num,type:o.type,company:o.company,color:o.color,shade:o.shade,length:o.length,cap:o.cap,price:o.price,bought:o.bought,due:o.due,status:o.status,where:o.where,notes:o.notes});return o}
+function keepDraft(){const o=read();Object.assign(draft,{client:o.client,num:o.num,type:o.type,company:o.company,color:o.color,shade:o.shade,length:o.length,cap:o.cap,price:o.price,deposit:num(o.deposit),bought:o.bought,due:o.due,status:o.status,where:o.where,notes:o.notes});return o}
 function newClientFrom(o,key){if(o[key]!=='__new')return o[key];const n=(o.newclient||'').trim();if(!n)return'';const c={id:uid(),name:n};save('clients',c);return c.id}
 
 function editAppt(a,pre={}){a=a||{id:uid(),date:bookDate||today(),time:'10:00',type:'Fitting',...pre};const isNew=!S.appts[a.id];
@@ -541,6 +555,8 @@ document.addEventListener('change',e=>{const t=e.target;
  if(k==='sentTo'&&t.value==='__new'){const box=document.createElement('input');box.placeholder='Name';t.replaceWith(box);box.focus();box.addEventListener('change',()=>{const n=box.value.trim();if(!n){render();return}const p={id:uid(),name:n,role:'Other'};save('people',p);updWig(id,x=>x.sentTo=p.id)});return}
  updWig(id,x=>{x[k]=t.type==='checkbox'?t.checked:(k==='price'||k==='deposit')?num(t.value):t.value})});
 document.addEventListener('change',e=>{if(e.target.id==='boff'&&e.target.value){const bb=book();save('settings',{...bb,id:'booking',daysOff:[...new Set([...bb.daysOff,e.target.value])]})}});
+document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cw===undefined||t.dataset.k==='depMethod')return;const w=S.wigs[t.dataset.cw];if(!w)return;const tmp={...w,[t.dataset.k]:num(t.value)};const bx=document.querySelector(`[data-bal="${CSS.escape(w.id)}"]`);if(bx)bx.innerHTML=balHtml(tmp);const id=curClient();if(id){const cw=Object.values(S.wigs).filter(x=>x.client===id).map(x=>x.id===w.id?tmp:x);const cs=$('#csum');if(cs)cs.innerHTML=sumHtml(cw)}});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cw===undefined)return;const k=t.dataset.k;updWig(t.dataset.cw,x=>{x[k]=k==='depMethod'?t.value:num(t.value);if(k==='deposit'&&!x.depDate)x.depDate=today()})});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}

@@ -100,6 +100,8 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 @media(min-width:700px){.cday{min-height:84px}}
 .itab{width:100%;border-collapse:collapse;margin-top:8px}.itab th,.itab td{padding:8px 4px;border-bottom:1px solid var(--line);text-align:left}.itab .r{text-align:right;white-space:nowrap}.itab .due td{border-top:2px solid var(--ink);font-size:18px}
 @media print{body>*{display:none!important}#ov{display:block!important;position:static;background:none;padding:0}#ov .sheet{max-height:none;box-shadow:none;width:100%;border-radius:0}.noprint{display:none!important}#invoice{color:#000}}
+.daybar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:end;margin:12px 0}@media(max-width:520px){.daybar{grid-template-columns:minmax(0,1fr)}}
+.hrs{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -140,6 +142,7 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
   <button data-v="sheet">Sheet</button>
   <button data-v="out">Sent out</button>
   <button data-v="money">Money</button>
+  <button data-v="admin">Settings</button>
 </nav>
 <main id="main"></main>
 <div id="ov"><div class="sheet" id="sheet"></div></div>
@@ -149,7 +152,7 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
 <div class="foot"><button type="button" class="btn ghost" id="lr">Forgot password</button><button class="btn">Sign in</button></div><div id="le" class="sub" style="margin-top:10px"></div></form></div>
 <script>
 {
-const S={clients:{},wigs:{},appts:{},services:{},people:{},sendouts:{},settings:{}};
+const S={clients:{},wigs:{},appts:{},services:{},people:{},sendouts:{},settings:{},requests:{}};
 let db=null,view='today',wigFilter='All',wigSort='new',q='',bookDate=null,canWrite=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -167,6 +170,21 @@ const DOING=['Full Color','Highlights','Lowlights','Rooting','Baby hair','Cap ex
 const MYPEOPLE=['Irene','Dafna','Deborah b','Devorah w','Miri'];
 let shFilter='All',calM=null,stFilter='In stock',stQ='';
 const biz=()=>S.settings.main||{};
+const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const DEFH=[{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'13:00'},{on:0,o:'10:00',c:'19:00'}];
+const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','Pickup','Wash & set','Repair drop-off'],auto:false,open:true,...(S.settings.booking||{})});
+const toM=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
+function slotsFor(d){const b=book();if(b.daysOff.includes(d))return[];const [y,m,dd]=d.split('-').map(Number),h=b.hours[new Date(y,m-1,dd).getDay()]||{};if(!h.on)return[];const out=[];for(let t=toM(h.o);t+num(b.slot)<=toM(h.c);t+=num(b.slot)||30)out.push(pad(Math.floor(t/60))+':'+pad(t%60));return out}
+let pubT=null;const pubLater=()=>{clearTimeout(pubT);pubT=setTimeout(publish,1500)};
+async function publish(){if(!db||!db.set)return;const b=book(),bz=biz(),booked={};const t=today();
+ Object.values(S.appts).filter(a=>a.date>=t&&!a.done).forEach(a=>(booked[a.date]=booked[a.date]||[]).push(a.time));
+ Object.values(S.requests).filter(r=>r.date>=t&&!r.status).forEach(r=>(booked[r.date]=booked[r.date]||[]).push(r.time));
+ const o={name:bz.name||'',phone:bz.phone||'',address:bz.address||'',hours:b.hours,slot:num(b.slot)||30,daysOff:b.daysOff.filter(x=>x>=t),types:b.types,open:!!b.open,booked,updated:new Date().toISOString()};
+ const k=JSON.stringify({...o,updated:0});if(k===publish.last)return;publish.last=k;try{await db.set('public','avail',o)}catch(e){}}
+function acceptReq(r){let c=byName().find(c=>(r.phone&&(c.phone||'').replace(/\D/g,'')===r.phone.replace(/\D/g,''))||c.name.toLowerCase()===r.name.toLowerCase());
+ if(!c){c={id:uid(),name:r.name,phone:r.phone};save('clients',c)}
+ save('appts',{id:uid(),client:c.id,date:r.date,time:r.time,type:r.type,notes:[r.notes,'Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);toast('Booked '+r.name)}
+const reqRow=r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto;cursor:default"><div><div class="t">${esc(r.name)} · ${esc(fdate(r.date))} ${esc(ftime(r.time))}</div><div class="m">${esc([r.type,r.phone,r.notes].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-racc="${esc(r.id)}">Accept</button><button class="btn ghost sm" data-rdec="${esc(r.id)}">Decline</button></div></div>`;
 const nextInv=()=>Math.max(1000,...Object.values(S.wigs).map(w=>num(w.invNo)))+1;
 const logW=(w,type,note,amt)=>{w.log=[...(w.log||[]),{date:today(),type,note:note||'',amt:amt||0}]};
 const wdesc=w=>[(w.num?'#'+w.num:''),w.company,w.type,w.color&&'color '+w.color,w.length].filter(Boolean).join(' · ');
@@ -189,8 +207,8 @@ bookDate=today();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 function local(){try{localStorage.setItem('sheitelbook',JSON.stringify(S))}catch(e){}}
-async function save(col,o){S[col][o.id]=o;render();if(db){try{await db.set(col,o.id,JSON.parse(JSON.stringify(o)))}catch(e){toast('Could not save — check your connection')}}else local()}
-async function del(col,id){delete S[col][id];render();if(db){try{await db.del(col,id)}catch(e){toast('Could not delete')}}else local()}
+async function save(col,o){S[col][o.id]=o;render();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.set(col,o.id,JSON.parse(JSON.stringify(o)))}catch(e){toast('Could not save — check your connection')}}else local()}
+async function del(col,id){delete S[col][id];render();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.del(col,id)}catch(e){toast('Could not delete')}}else local()}
 
 const client=id=>S.clients[id]||{name:'(no client)'};
 const repCost=w=>(w.repairs||[]).reduce((a,r)=>a+num(r.cost),0);
@@ -216,6 +234,7 @@ function render(){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  const W=Object.values(S.wigs),m=$('#main');let h='';
  if(view==='today'){
+  {const rq=Object.values(S.requests).filter(r=>!r.status).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));if(rq.length)h+=`<h2>Booking requests (${rq.length})</h2><div class="list">${rq.map(reqRow).join('')}</div>`}
   const owed=W.reduce((a,w)=>a+Math.max(0,left(w)),0),rep=W.filter(w=>w.status==='In for repair'),rdy=W.filter(w=>w.status==='Ready for pickup');
   const td=upcoming().filter(a=>a.date===today()),next=upcoming().filter(a=>a.date>today()).slice(0,8);
   h+=`<div class="stats"><button class="stat money" data-go="Owes"><b>${$$(owed)}</b><span>Clients still owe</span></button>
@@ -254,7 +273,7 @@ function render(){
  }
  if(view==='book'){
   const taken={};Object.values(S.appts).filter(a=>a.date===bookDate).forEach(a=>taken[a.time]=a);
-  const slots=[];for(let m=9*60;m<=20*60;m+=30)slots.push(pad(Math.floor(m/60))+':'+pad(m%60));
+  const slots=slotsFor(bookDate);
   calM=calM||bookDate.slice(0,7);const [cy,cm]=calM.split('-').map(Number),first=new Date(cy,cm-1,1),days=new Date(cy,cm,0).getDate(),lead=first.getDay();
   let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
   for(let d=1;d<=days;d++){const ds=calM+'-'+pad(d),ev=dayEvents(ds),c={};ev.forEach(e=>c[e.k]=(c[e.k]||0)+1);
@@ -265,12 +284,28 @@ function render(){
   <div class="legend"><span><i class="dot appt"></i>Appointment</span><span><i class="dot out"></i>Sent out</span><span><i class="dot due"></i>Due back</span><span><i class="dot ready"></i>Wig ready by</span></div>
   <h2>${esc(fdate(bookDate))}</h2>
   ${ev.length?`<div class="list" style="margin-bottom:14px">${ev.map(e=>`<button class="row" ${e.out?`data-out="${esc(e.out)}"`:e.pp?`data-ppo="${esc(e.pp)}"`:`data-wig="${esc(e.wig)}"`} style="grid-template-columns:auto minmax(0,1fr)"><i class="dot ${e.k}" style="width:12px;height:12px"></i><span>${esc(e.t)}</span></button>`).join('')}</div>`:''}
-  <div class="tools"><label style="flex:1 1 200px">Go to day<input type="date" id="bd" value="${esc(bookDate)}"></label><button class="btn" data-new="appt">+ Book appointment</button></div>
+  ${(rq=>rq.length?`<div class="list" style="margin-bottom:14px">${rq.map(reqRow).join('')}</div>`:'')(Object.values(S.requests).filter(r=>!r.status&&r.date===bookDate))}
+  <div class="daybar"><button class="btn" data-new="appt">+ Book appointment</button><label>Go to day<input type="date" id="bd" value="${esc(bookDate)}"></label></div>
+  ${slots.length?'':`<div class="empty" style="margin-bottom:12px">Closed this day (change hours in Settings)</div>`}
   <div class="sub" style="margin-bottom:10px">${esc(fdate(bookDate))} — tap an open time to book it</div>
   <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a.id)}">${esc(ftime(t))}<small>${esc(client(a.client).name)}</small></button>`:`<button class="slot" data-slot="${t}">${esc(ftime(t))}<small>Open</small></button>`}).join('')}</div>`;
   const odd=Object.values(S.appts).filter(a=>a.date===bookDate&&!slots.includes(a.time));
   if(odd.length)h+=`<h2>Other times</h2><div class="list">${odd.map(a=>apptRow(a)).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
+ }
+ if(view==='admin'){
+  const b=book(),bz=biz(),link=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'book.html';
+  h+=`<h2>Client booking page</h2><div class="sub" style="margin-bottom:8px">Send this link to clients. They only see open times and can request an appointment — nothing else.</div>
+  <div class="tools"><input id="blink" value="${esc(link)}" readonly><button class="btn" data-copy>Copy link</button><a class="btn ghost" href="${esc(link)}" target="_blank" style="text-decoration:none">Open</a></div>
+  <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bopen" ${b.open?'checked':''} style="width:22px;min-height:22px"> Online booking is on</label>
+  <h2>Business details</h2><div class="grid"><label>Business name<input id="bzn" value="${esc(bz.name||'')}"></label><label>Phone<input id="bzp" type="tel" value="${esc(bz.phone||'')}"></label><label class="full">Address<input id="bza" value="${esc(bz.address||'')}"></label></div>
+  <h2>Hours</h2><div class="list">${DAYN.map((d,i)=>{const x=b.hours[i]||DEFH[i];return `<div class="row hrs" style="cursor:default"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" data-hon="${i}" ${x.on?'checked':''} style="width:22px;min-height:22px">${d}</label><input type="time" data-ho="${i}" value="${esc(x.o)}" aria-label="${d} open"><input type="time" data-hc="${i}" value="${esc(x.c)}" aria-label="${d} close"></div>`}).join('')}</div>
+  <div class="grid" style="margin-top:12px"><label>Appointment length<select id="bslot">${[15,20,30,45,60,90].map(m=>`<option value="${m}" ${num(b.slot)===m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
+  <label>Days off (closed dates)<input id="boff" placeholder="Pick a date to add" type="date"></label></div>
+  <div class="tools" style="margin-top:8px">${b.daysOff.filter(x=>x>=today()).sort().map(x=>`<button class="chip" data-offrm="${x}">${esc(fdate(x))} ×</button>`).join('')||'<span class="sub">No days off set</span>'}</div>
+  <h2>What clients can book</h2><div class="sub" style="margin-bottom:8px">One per line</div><textarea id="btypes" rows="5">${esc(b.types.join('\n'))}</textarea>
+  <div class="tools"><button class="btn" data-savebk>Save settings</button></div>
+  <h2>Prices &amp; workers</h2><div class="sub">Service prices are in the <b>Money</b> tab; your repair lady, colorist and stylist are in <b>Sent out</b>.</div>`;
  }
  if(view==='stock'){
   const W2=Object.values(S.wigs),cnt=st=>W2.filter(w=>st==='All'||(st==='Sold'?w.soldDate&&w.status!=='Returned':w.status===st)).length;
@@ -497,6 +532,7 @@ document.addEventListener('change',e=>{const t=e.target;
  if(k==='cphone'){if(!w.client){toast('Type the client name first');return}const c=S.clients[w.client];if(c)save('clients',{...c,phone:t.value.trim()});return}
  if(k==='sentTo'&&t.value==='__new'){const box=document.createElement('input');box.placeholder='Name';t.replaceWith(box);box.focus();box.addEventListener('change',()=>{const n=box.value.trim();if(!n){render();return}const p={id:uid(),name:n,role:'Other'};save('people',p);updWig(id,x=>x.sentTo=p.id)});return}
  updWig(id,x=>{x[k]=t.type==='checkbox'?t.checked:(k==='price'||k==='deposit')?num(t.value):t.value})});
+document.addEventListener('change',e=>{if(e.target.id==='boff'&&e.target.value){const bb=book();save('settings',{...bb,id:'booking',daysOff:[...new Set([...bb.daysOff,e.target.value])]})}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -504,6 +540,13 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.go){if(D.go==='book'){view='book';bookDate=today()}else{view='wigs';wigFilter=D.go}render();return}
  if(D.f){wigFilter=D.f;render();return}
  if(D.mkinv){keepDraft();save('wigs',{...draft,invNo:draft.invNo||nextInv(),soldDate:draft.soldDate||draft.bought||today()});const id=draft.id;draft=null;invoice(S.wigs[id]);return}
+ if(D.racc){const r=S.requests[D.racc];if(r)acceptReq(r);return}
+ if(D.rdec){if(b.textContent!=='Tap again'){b.textContent='Tap again';return}del('requests',D.rdec);toast('Declined');return}
+ if(D.copy!==undefined){const i=$('#blink');try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied'),()=>{i.select();toast('Select and copy the link')})}catch(e){i.select()}return}
+ if(D.offrm){const bb=book();save('settings',{...bb,id:'booking',daysOff:bb.daysOff.filter(x=>x!==D.offrm)});return}
+ if(D.savebk!==undefined){const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
+  save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),types:$('#btypes').value.split('\n').map(x=>x.trim()).filter(Boolean),open:$('#bopen').checked});
+  save('settings',{...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()});toast('Settings saved');return}
  if(D.stf){stFilter=D.stf;render();return}
  if(D.recv!==undefined){receiveWig();return}
  if(D.recvsave){const o=read();if(!o.num&&!o.color){toast('Type the wig number');return}const w={id:uid(),client:'',status:'In stock',where:'In shop',num:o.num,company:o.company,color:o.color,length:o.length,type:o.type,supplier:o.supplier,cost:num(o.cost),price:num(o.price),received:o.received||today(),bought:o.received||today(),notes:o.notes,payments:[],repairs:[]};logW(w,'Received',o.supplier?'from '+o.supplier:'',num(o.cost));save('wigs',w);toast('Added to stock');if(D.recvsave==='more')receiveWig();else close();return}
@@ -574,7 +617,7 @@ function startSync(){
  const go=x=>{db=x;
   x.onUser(u=>{if(!u){$('#login').classList.add('on');return}
    $('#login').classList.remove('on');$('#acct').hidden=false;$('#who').textContent=u.email;for(const k in S)S[k]={};render();
-   for(const col of ['clients','wigs','appts','services','people','sendouts','settings'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
+   for(const col of ['clients','wigs','appts','services','people','sendouts','settings','requests'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render();pubLater()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
  if(window.FBX)go(window.FBX);else addEventListener('fbready',()=>go(window.FBX),{once:true});
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#le').textContent='';try{await db.signIn($('#lu').value.trim(),$('#lp').value)}catch(err){$('#le').textContent='Wrong email or password'}});

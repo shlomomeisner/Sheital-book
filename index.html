@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1335">
+<meta name="app-version" content="20261203-1415">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -44,7 +44,7 @@ h1,h2,h3{font-family:"DM Serif Display",Georgia,serif;font-weight:400;line-heigh
 h1{font-size:clamp(28px,5vw,40px)}h2{font-size:26px;margin:28px 0 12px}h3{font-size:20px}
 header{padding:20px max(4vw,16px) 0;max-width:1000px;margin:auto}
 .sub{color:var(--mute);font-size:14px}
-nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:10px max(4vw,16px);overflow-x:auto;justify-content:center}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);display:flex;gap:4px;padding:10px max(4vw,16px);overflow-x:auto;justify-content:flex-start;scrollbar-width:none}nav::-webkit-scrollbar{display:none}nav button:first-child{margin-left:auto}nav button:last-child{margin-right:auto}
 nav button{flex:none;border:0;background:none;font:600 15px Figtree;color:var(--mute);padding:10px 16px;border-radius:999px;min-height:44px;cursor:pointer}
 nav button.on{background:var(--ink);color:var(--bg)}
 main{max-width:1000px;margin:auto;padding:8px max(4vw,16px) 80px}
@@ -114,6 +114,7 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .mt .r{text-align:right;white-space:nowrap}.mt .nw{white-space:nowrap}.mt .neg{color:var(--rose)}.mt tbody tr{cursor:pointer}.mt tbody tr:hover{background:var(--bg)}.mt tfoot td{background:var(--champ)}
 .info{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.info .big{font-size:20px;font-weight:600;color:var(--rose)}.late{color:var(--rose)!important;font-weight:600}
 .slot.off{opacity:.55;border-style:dashed}
+.scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -199,6 +200,11 @@ function acceptReq(r,quiet){let c=byName().find(c=>(r.phone&&(c.phone||'').repla
  if(!c){const dg=(r.phone||'').replace(/\D/g,'');c={id:dg?'c_'+dg:'c_'+r.id,name:r.name,phone:r.phone};save('clients',c)}
  save('appts',{id:'r_'+r.id,client:c.id,date:r.date,time:r.time,type:(r.services&&r.services.length?r.services.join(', '):r.type)||'Appointment',mins:num(r.mins)||'',notes:[r.notes,num(r.total)?'Est. '+$$(num(r.total)):'','Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);if(!quiet)toast('Booked '+r.name)}
 let autoBusy=false;function autoAccept(){if(!book().auto||autoBusy)return;const rq=Object.values(S.requests).filter(r=>!r.status&&r.name&&r.date);if(!rq.length)return;autoBusy=true;rq.forEach(r=>acceptReq(r,true));toast(rq.length+' new online booking'+(rq.length===1?'':'s')+' added to the calendar');setTimeout(()=>autoBusy=false,3000)}
+function saveSettings(){if(!$('#bzn'))return;const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
+ const nb={...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked};
+ const nz={...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()};
+ if(JSON.stringify(nb)!==JSON.stringify({...bb,id:'booking'}))save('settings',nb);
+ if(JSON.stringify(nz)!==JSON.stringify({...biz(),id:'main'}))save('settings',nz)}
 function svcEditor(){const sv=Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name));
  return `<div class="sub" style="margin-bottom:8px">Each service with its price and how long it takes. Checked ones show on the client booking page, where clients pick what they need.</div>
  <div class="list">${sv.length?`<div class="svh"><span>Service</span><span>Price $</span><span>Minutes</span><span>Online</span><span></span></div>`:''}${sv.map(v=>`<div class="row svr" style="cursor:default"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><input type="number" inputmode="numeric" data-sv="${esc(v.id)}" data-k="mins" value="${esc(v.mins??'')}" placeholder="${num(book().slot)||30}" aria-label="Minutes"><input type="checkbox" data-sv="${esc(v.id)}" data-k="online" ${v.online!==false?'checked':''} style="width:24px;min-height:24px;justify-self:center" aria-label="Show online"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No services yet — add them below (cut, wash &amp; set, color…)</div>'}</div>
@@ -231,14 +237,16 @@ bookDate=today();mDay=today();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 function local(){try{localStorage.setItem('sheitelbook',JSON.stringify(S))}catch(e){}}
-async function save(col,o){S[col][o.id]=o;render();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.set(col,o.id,JSON.parse(JSON.stringify(o)))}catch(e){toast('Could not save — check your connection')}}else local()}
-async function del(col,id){delete S[col][id];render();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.del(col,id)}catch(e){toast('Could not delete')}}else local()}
+let rT=null;const later=()=>{clearTimeout(rT);rT=setTimeout(render,0)};
+async function save(col,o){S[col][o.id]=o;later();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.set(col,o.id,JSON.parse(JSON.stringify(o)))}catch(e){toast('Could not save — check your connection')}}else local()}
+async function del(col,id){delete S[col][id];later();if(['appts','settings','requests'].includes(col))pubLater();if(db){try{await db.del(col,id)}catch(e){toast('Could not delete')}}else local()}
 
 const client=id=>S.clients[id]||{name:'(no client)'};
 const repCost=w=>(w.repairs||[]).reduce((a,r)=>a+num(r.cost),0);
 const paid=w=>num(w.deposit)+(w.payments||[]).reduce((a,p)=>a+num(p.amt),0);
 const total=w=>num(w.price)+repCost(w);
 const left=w=>total(w)-paid(w);
+const owes=w=>w.client?Math.max(0,left(w)):0;
 const pillCls=s=>s==='In for repair'||s==='Returned'?'repair':s==='Ready for pickup'||s==='In stock'?'ready':'';
 const byName=()=>Object.values(S.clients).sort((a,b)=>a.name.localeCompare(b.name));
 const upcoming=()=>Object.values(S.appts).filter(a=>!a.done&&a.date>=today()).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
@@ -247,7 +255,7 @@ function wigRow(w){const t=total(w),p=paid(w),l=t-p,pc=t>0?Math.min(100,p/t*100)
  return `<button class="row" data-wig="${esc(w.id)}"><div class="swatch">${esc((w.num||'#').toString().slice(0,4))}</div>
  <div><div class="t">${esc(w.client?client(w.client).name:'In stock')} · ${esc(w.line?w.line+' ':'')}${esc(w.type||'Wig')}</div><div class="m">${esc([w.company,w.color&&'Color '+w.color+(w.shade?' ('+w.shade+')':''),w.length,(o=>o?'With '+pname(o.person):(w.sentTo&&!w.sentBack)?'With '+person(w.sentTo).name:w.where)(outFor(w.id))].filter(Boolean).join(' · '))}</div>
  <div style="margin-top:4px"><span class="pill ${pillCls(w.status)}">${esc(w.status||'—')}</span></div></div>
- <div class="money">${l>0.5?`<div class="left">${$$(l)} left</div>`:`<div class="paid">Paid</div>`}<div class="m">of ${$$(t)}</div></div>
+ <div class="money">${!w.client?`<div><b>${$$(num(w.price))}</b></div><div class="m">${esc(w.status||'')}</div>`:l>0.5?`<div class="left">${$$(l)} left</div>`:`<div class="paid">Paid</div>`}${w.client?`<div class="m">of ${$$(t)}</div>`:''}</div>
  <div class="bar"><i style="width:${pc}%"></i></div></button>`}
 function apptRow(a,showDate){const c=client(a.client);
  return `<button class="row" data-appt="${esc(a.id)}"><div class="time">${esc(ftime(a.time))}</div>
@@ -256,10 +264,11 @@ function apptRow(a,showDate){const c=client(a.client);
 
 function render(){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ {const nb=$('#nav'),on=$('#nav .on');if(nb&&on&&(on.offsetLeft<nb.scrollLeft||on.offsetLeft+on.offsetWidth>nb.scrollLeft+nb.clientWidth))nb.scrollLeft=on.offsetLeft-nb.clientWidth/2+on.offsetWidth/2}
  const W=Object.values(S.wigs),m=$('#main');let h='';
  if(view==='today'){
   {const rq=Object.values(S.requests).filter(r=>!r.status).sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));if(rq.length)h+=`<h2>Booking requests (${rq.length})</h2><div class="list">${rq.map(reqRow).join('')}</div>`}
-  const owed=W.reduce((a,w)=>a+Math.max(0,left(w)),0),rep=W.filter(w=>w.status==='In for repair'),rdy=W.filter(w=>w.status==='Ready for pickup');
+  const owed=W.reduce((a,w)=>a+owes(w),0),rep=W.filter(w=>w.status==='In for repair'),rdy=W.filter(w=>w.status==='Ready for pickup');
   const td=upcoming().filter(a=>a.date===today()),next=upcoming().filter(a=>a.date>today()).slice(0,8);
   h+=`<div class="stats"><button class="stat money" data-go="Owes"><b>${$$(owed)}</b><span>Clients still owe</span></button>
   <button class="stat" data-go="In for repair"><b>${rep.length}</b><span>In for repair</span></button>
@@ -268,7 +277,7 @@ function render(){
   h+=`<h2>Today · ${esc(fdate(today()))}</h2><div class="list">${td.map(a=>apptRow(a)).join('')||'<div class="empty">No appointments today</div>'}</div>`;
   {const ob=openOut();if(ob.length)h+=`<h2>Out with workers</h2><div class="list">${ob.map(outRow).join('')}</div>`}
   h+=`<h2>Coming up</h2><div class="list">${next.map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
-  const att=W.filter(w=>w.status==='In for repair'||w.status==='Ready for pickup'||left(w)>0.5).sort((a,b)=>left(b)-left(a)).slice(0,10);
+  const att=W.filter(w=>w.status==='In for repair'||w.status==='Ready for pickup'||owes(w)>0.5).sort((a,b)=>owes(b)-owes(a)).slice(0,10);
   h+=`<h2>Needs attention</h2><div class="list">${att.map(wigRow).join('')||'<div class="empty">All wigs paid and nothing in repair</div>'}</div>`;
   if(!Object.keys(S.clients).length)h+=`<div class="tools"><button class="btn" data-new="client">Add your first client</button></div>`;
  }
@@ -277,7 +286,7 @@ function render(){
   h+=`<div class="tools"><input id="q" placeholder="Search client, wig #, company, color…" value="${esc(q)}"><button class="btn" data-new="wig">+ New wig</button></div>
   <div class="tools" style="margin-top:0">${f.map(s=>`<button class="chip ${s===wigFilter?'on':''}" data-f="${esc(s)}">${esc(s)}</button>`).join('')}</div>${secChips(W)}`;
   const ql=q.toLowerCase();
-  const list=W.filter(secOK).filter(w=>wigFilter==='All'||(wigFilter==='Owes'?left(w)>0.5:w.status===wigFilter))
+  const list=W.filter(secOK).filter(w=>wigFilter==='All'||(wigFilter==='Owes'?owes(w)>0.5:w.status===wigFilter))
    .filter(w=>!ql||[client(w.client).name,w.num,w.company,w.color,w.shade,w.type,w.length,w.where,w.notes].join(' ').toLowerCase().includes(ql))
    .sort((a,b)=>wigSort==='new'?(b.bought||'').localeCompare(a.bought||''):(a.bought||'9').localeCompare(b.bought||'9'));
   h+=`<div class="tools" style="margin-top:0"><span class="sub">Sort by date bought:</span><button class="chip ${wigSort==='new'?'on':''}" data-sort="new">Newest first</button><button class="chip ${wigSort==='old'?'on':''}" data-sort="old">Oldest first</button></div>`;
@@ -349,7 +358,7 @@ function render(){
  }
  if(view==='sheet'){
   const ppl=Object.values(S.people).sort((a,b)=>a.name.localeCompare(b.name));
-  const rows=Object.values(S.wigs).filter(w=>shFilter==='All'||(shFilter==='none'?!w.sentTo:w.sentTo===shFilter)).sort((a,b)=>(b.sentDate||b.bought||'').localeCompare(a.sentDate||a.bought||''));
+  const rows=Object.values(S.wigs).filter(w=>w.client||w.status!=='In stock').filter(w=>shFilter==='All'||(shFilter==='none'?!w.sentTo:w.sentTo===shFilter)).sort((a,b)=>(b.sentDate||b.bought||'').localeCompare(a.sentDate||a.bought||''));
   const opts=doingOpts();
   h+=`<div class="tools"><button class="btn" data-shadd>+ Add row</button><button class="btn ghost" data-csv>Download for Excel</button>${ppl.length?'':`<button class="btn ghost" data-seedpp>Add ${MYPEOPLE.join(', ')}</button>`}</div>
   <div class="tools" style="margin-top:0"><span class="sub">Sent to:</span>${[['All','All'],...ppl.map(p=>[p.id,p.name]),['none','Not sent']].map(([v,t])=>`<button class="chip ${shFilter===v?'on':''}" data-shf="${esc(v)}">${esc(t)}</button>`).join('')}</div>
@@ -398,10 +407,14 @@ function render(){
   <h2>Who owes</h2><div class="list">${owe.map(x=>`<button class="row" data-client="${esc(x.c.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc(x.c.name)}</div><div class="m">Total ${$$(x.t)} · paid ${$$(x.p)}</div></div><div class="money"><div class="left">${$$(x.o)} owed</div></div></button>`).join('')||'<div class="empty">Nobody owes anything</div>'}</div>
   <h2>Services &amp; prices</h2>${svcEditor()}`;
  }
- const hadFocus=document.activeElement&&document.activeElement.id==='q',pos=hadFocus?document.activeElement.selectionStart:0;
+ const keep={},ae=document.activeElement,fk=ae&&m.contains(ae)?keyOf(ae):null;let pos=null;try{pos=fk&&ae.selectionStart}catch(e){}
+ m.querySelectorAll('input,select,textarea').forEach(el=>{if(el.dataset.dirty)keep[keyOf(el)]=el.type==='checkbox'?el.checked:el.value});
  m.innerHTML=h;
- if(hadFocus){const i=$('#q');if(i){i.focus();i.setSelectionRange(pos,pos)}}
+ if(Object.keys(keep).length||fk)m.querySelectorAll('input,select,textarea').forEach(el=>{const k=keyOf(el);if(k in keep){if(el.type==='checkbox')el.checked=keep[k];else el.value=keep[k];el.dataset.dirty=1}if(k===fk){el.focus();try{if(pos!=null)el.setSelectionRange(pos,pos)}catch(e){}}});
 }
+function keyOf(el){return el.id||[...el.attributes].filter(a=>a.name==='name'||(a.name.startsWith('data-')&&a.name!=='data-dirty')).map(a=>a.name+'='+a.value).join('&')||null}
+document.addEventListener('input',e=>{const t=e.target;if(t.matches&&t.matches('main input,main select,main textarea')&&t.id!=='q'&&t.id!=='sq')t.dataset.dirty=1},true);
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset)delete t.dataset.dirty},true);
 
 function field(k,label,val,type='text',opts,cls=''){
  if(opts)return `<label class="${cls}">${label}<select name="${k}">${opts.map(o=>{const [v,t]=Array.isArray(o)?o:[o,o];return `<option value="${esc(v)}" ${String(v)===String(val??'')?'selected':''}>${esc(t)}</option>`}).join('')}</select></label>`;
@@ -411,11 +424,11 @@ const read=()=>{const o={};$('#sheet').querySelectorAll('[name]').forEach(e=>o[e
 const open=h=>{$('#sheet').innerHTML=h;$('#ov').classList.add('on');const f=$('#sheet').querySelector('input,select');if(f&&matchMedia('(min-width:600px)').matches)f.focus()};
 function withPerson(pid){const ids=new Set();openOut().filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach(i=>{if(!i.back)ids.add(i.wig||('x'+i.serial+i.code))}));Object.values(S.wigs).forEach(w=>{if(w.sentTo===pid&&!w.sentBack)ids.add(w.id)});return [...ids]}
 function itemsFor(pid){const out=[];
- Object.values(S.sendouts).filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach((i,k)=>{const w=S.wigs[i.wig]||{};out.push({b:b.id,k,serial:i.serial||w.serial||'',num:w.num||'',code:i.code||w.color||'',client:w.client?client(w.client).name:'',work:i.work||'',cost:num(i.cost),sent:b.sent,due:b.due,back:!!i.back,backDate:i.backDate||''})}));
+ Object.values(S.sendouts).filter(b=>b.person===pid).forEach(b=>(b.items||[]).forEach((i,k)=>{const w=S.wigs[i.wig]||{};out.push({b:b.id,k,serial:w.serial||i.serial||'',num:w.num||'',code:i.code||w.color||'',client:w.client?client(w.client).name:'',work:i.work||'',cost:num(i.cost),sent:b.sent,due:b.due,back:!!i.back,backDate:i.backDate||''})}));
  Object.values(S.wigs).filter(w=>w.sentTo===pid).forEach(w=>out.push({w:w.id,serial:w.serial||'',num:w.num||'',code:w.color||'',client:w.client?client(w.client).name:'',work:(w.doing||[]).join(', '),cost:0,sent:w.sentDate||'',due:'',back:!!w.sentBack,backDate:''}));
  return out.sort((a,b)=>(b.sent||'').localeCompare(a.sent||''))}
 function viewPerson(pid){const p=S.people[pid];if(!p)return;const it=itemsFor(pid),now=it.filter(i=>!i.back),done=it.filter(i=>i.back);
- const row=(i,btn)=>`<tr><td><b>${esc(i.serial||'—')}</b></td><td>${esc(i.num?'#'+i.num:'')}</td><td>${esc(i.code)}</td><td>${esc(i.client)}</td><td>${esc(i.work)}</td><td class="nw">${esc(fdate(i.sent))}${i.due?`<div class="sub ${!i.back&&i.due<today()?'late':''}">due ${esc(fdate(i.due))}</div>`:''}${i.back&&i.backDate?`<div class="sub">back ${esc(fdate(i.backDate))}</div>`:''}</td><td class="r">${i.cost?$$(i.cost):''}</td><td>${btn?`<button class="btn sm" data-iback="${esc(i.b||'')}" data-ik="${esc(i.k??'')}" data-iw="${esc(i.w||'')}">Back</button>`:''}</td></tr>`;
+ const row=(i,btn)=>`<tr><td class="nw"><b>${esc(i.serial||'—')}</b></td><td>${esc(i.num?'#'+i.num:'')}</td><td>${esc(i.code)}</td><td>${esc(i.client)}</td><td>${esc(i.work)}</td><td class="nw">${esc(fdate(i.sent))}${i.due?`<div class="sub ${!i.back&&i.due<today()?'late':''}">due ${esc(fdate(i.due))}</div>`:''}${i.back&&i.backDate?`<div class="sub">back ${esc(fdate(i.backDate))}</div>`:''}</td><td class="r">${i.cost?$$(i.cost):''}</td><td>${btn?`<button class="btn sm" data-iback="${esc(i.b||'')}" data-ik="${esc(i.k??'')}" data-iw="${esc(i.w||'')}">Back</button>`:''}</td></tr>`;
  const th='<thead><tr><th>Serial #</th><th>Wig #</th><th>Color</th><th>Client</th><th>Work</th><th>Sent</th><th class="r">Cost</th><th></th></tr></thead>';
  open(hd(p.name)+`<div data-pid="${esc(pid)}" hidden></div><div class="info"><div><b>${esc(p.role||'')}</b>${p.phone?` · <a href="tel:${esc(p.phone.replace(/[^\d+]/g,''))}">${esc(p.phone)}</a>`:''}</div><span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-sendto="${esc(pid)}">+ Send wigs to ${esc(p.name)}</button><button class="btn ghost sm" data-ppedit="${esc(pid)}">Edit</button></span></div>
  <div class="sum"><div>With her now<b>${now.length}</b></div><div>Owed to her<b>${$$(Object.values(S.sendouts).filter(b=>b.person===pid&&!b.paidOut).reduce((a,b)=>a+(b.items||[]).reduce((x,i)=>x+num(i.cost),0),0))}</b></div><div>All time<b>${it.length}</b></div></div>
@@ -583,7 +596,7 @@ document.addEventListener('change',e=>{const t=e.target,id=curClient();if(!id)re
 document.addEventListener('input',e=>{if(e.target.id==='csw'){const v=Object.values(S.services).find(x=>x.name.toLowerCase()===e.target.value.trim().toLowerCase());if(v)$('#csc').value=v.price}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.bi===undefined||!bd)return;const i=bd.items[+t.dataset.bi];i[t.dataset.k]=t.value;if(t.dataset.k==='cost'){const c=$('#bcost');if(c)c.textContent=$$(bd.items.reduce((a,x)=>a+num(x.cost),0))}});
 document.addEventListener('change',e=>{const t=e.target;
- if(t.dataset.bi!==undefined&&t.dataset.k==='wig'&&bd){const i=bd.items[+t.dataset.bi],w=S.wigs[t.value];i.wig=t.value;if(w){i.serial=i.serial||w.num||'';i.code=i.code||w.color||''}reOut()}
+ if(t.dataset.bi!==undefined&&t.dataset.k==='wig'&&bd){const i=bd.items[+t.dataset.bi],w=S.wigs[t.value];i.wig=t.value;if(w){i.serial=w.serial||i.serial||'';i.code=w.color||i.code||''}reOut()}
  if(t.name==='person'&&bd){const n=$('#np');if(n)n.style.display=t.value==='__new'?'grid':'none'}
  if(t.dataset.pp!==undefined){const p=S.people[t.dataset.pp];if(p){const np={...p,[t.dataset.k]:t.value.trim()};if(np.name)save('people',np)}}});
 document.addEventListener('change',e=>{const t=e.target;
@@ -600,6 +613,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-mdd],tr
 document.addEventListener('change',e=>{if(e.target.id==='mday'&&e.target.value){mDay=e.target.value;mPer='day';render()}});
 document.addEventListener('input',e=>{if(e.target.id!=='fsq')return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.fsr').forEach(r=>r.style.display=!q||r.dataset.txt.includes(q)?'':'none')});
 document.addEventListener('change',e=>{if(e.target.name==='line'){const n=e.target.closest('#sheet').querySelector('.nl');if(n)n.style.display=e.target.value==='__new'?'grid':'none'}});
+document.addEventListener('change',e=>{if(view==='admin'&&e.target.closest('main')&&['bzn','bzp','bza','bslot','bopen','bauto'].includes(e.target.id)||e.target.matches('[data-hon],[data-ho],[data-hc]'))saveSettings()});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -611,7 +625,8 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.rdec){if(b.textContent!=='Tap again'){b.textContent='Tap again';return}del('requests',D.rdec);toast('Declined');return}
  if(D.copy!==undefined){const i=$('#blink');try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied'),()=>{i.select();toast('Select and copy the link')})}catch(e){i.select()}return}
  if(D.offrm){const bb=book();save('settings',{...bb,id:'booking',daysOff:bb.daysOff.filter(x=>x!==D.offrm)});return}
- if(D.savebk!==undefined){const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
+ if(D.savebk!==undefined){saveSettings();toast('Settings saved');return}
+ if(false){const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
   save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked});
   save('settings',{...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()});toast('Settings saved');return}
  if(D.stf){stFilter=D.stf;render();return}
@@ -694,7 +709,7 @@ function startSync(){
  const go=x=>{db=x;
   x.onUser(u=>{if(!u){$('#login').classList.add('on');return}
    $('#login').classList.remove('on');$('#acct').hidden=false;$('#who').textContent=u.email;for(const k in S)S[k]={};render();
-   for(const col of ['clients','wigs','appts','services','people','sendouts','settings','requests'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render();pubLater();if(col==='requests'||col==='settings')autoAccept()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
+   for(const col of ['clients','wigs','appts','services','people','sendouts','settings','requests'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';later();pubLater();if(col==='requests'||col==='settings')autoAccept()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
  if(window.FBX)go(window.FBX);else addEventListener('fbready',()=>go(window.FBX),{once:true});
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#le').textContent='';try{await db.signIn($('#lu').value.trim(),$('#lp').value)}catch(err){$('#le').textContent='Wrong email or password'}});

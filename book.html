@@ -36,6 +36,10 @@ button:focus-visible,input:focus,select:focus,textarea:focus{outline:2px solid v
 .empty{color:var(--mute);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:14px}
 .done{background:var(--champ);border-radius:16px;padding:22px;margin-top:20px}
 #err{color:var(--rose);font-size:14px;min-height:20px}
+.svcs{display:grid;gap:8px}.svc{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:12px 14px;min-height:52px;font:inherit;color:var(--ink);cursor:pointer}
+.svc .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}.svc.on{border-color:var(--rose)}.svc.on .ck{background:var(--rose);border-color:var(--rose)}
+.svc .nm{font-weight:600}.svc .pr{color:var(--mute);font-size:14px;white-space:nowrap}
+.tot{margin-top:10px;background:var(--champ);border-radius:12px;padding:10px 14px;font-weight:600}
 </style>
 </head>
 <body>
@@ -55,7 +59,7 @@ const ymd=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());
 const ftime=t=>{let[h,m]=t.split(':').map(Number);const ap=h>=12?'pm':'am';h=h%12||12;return h+':'+pad(m)+ap};
 const toM=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
 const app=$('#app');
-let A=null,day=null,time=null;
+let A=null,day=null,time=null,pick=new Set();
 if(!window.CFG||!window.CFG.apiKey){$('#bizinfo').textContent='Booking is not set up yet.'}
 else{
  const fb=initializeApp(window.CFG),fs=getFirestore(fb),root='shops/'+(window.CFG.shop||'main');
@@ -65,31 +69,38 @@ else{
  else{
   if(A.name){$('#biz').textContent=A.name;document.title='Book · '+A.name}
   $('#bizinfo').textContent=[A.address,A.phone].filter(Boolean).join(' · ')||'Pick a day and time';
-  const slots=d=>{const s=ymd(d);if((A.daysOff||[]).includes(s))return[];const h=(A.hours||[])[d.getDay()]||{};if(!h.on)return[];const out=[],step=Number(A.slot)||30,now=new Date(),taken=new Set((A.booked||{})[s]||[]);
-   for(let t=toM(h.o);t+step<=toM(h.c);t+=step){const tm=pad(Math.floor(t/60))+':'+pad(t%60);if(taken.has(tm))continue;if(s===ymd(now)&&t<=now.getHours()*60+now.getMinutes()+60)continue;out.push(tm)}return out};
+  const SV=A.services||[],step=Number(A.slot)||30;
+  const need=()=>{const ch=SV.filter(v=>pick.has(v.name));return{mins:ch.reduce((a,v)=>a+(Number(v.mins)||step),0)||step,total:ch.reduce((a,v)=>a+(Number(v.price)||0),0),names:ch.map(v=>v.name)}};
+  const busy=s=>((A.booked||{})[s]||[]).map(x=>Array.isArray(x)?x:[toM(x),toM(x)+step]);
+  const slots=d=>{const s=ymd(d);if((A.daysOff||[]).includes(s))return[];const h=(A.hours||[])[d.getDay()]||{};if(!h.on)return[];const out=[],len=need().mins,now=new Date(),bz=busy(s);
+   for(let t=toM(h.o);t+len<=toM(h.c);t+=step){if(bz.some(([a,b])=>t<b&&t+len>a))continue;if(s===ymd(now)&&t<=now.getHours()*60+now.getMinutes()+60)continue;out.push(pad(Math.floor(t/60))+':'+pad(t%60))}return out};
   const days=[];for(let i=0;i<30;i++){const d=new Date();d.setHours(12,0,0,0);d.setDate(d.getDate()+i);days.push(d)}
   day=days.find(d=>slots(d).length)||days[0];
-  const draw=()=>{const ts=slots(day);
-   app.innerHTML=`<h2>Pick a day</h2><div class="days">${days.map(d=>`<button class="day ${ymd(d)===ymd(day)?'on':''}" data-d="${ymd(d)}" ${slots(d).length?'':'disabled'}><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{month:'short'})}</span></button>`).join('')}</div>
+  const money=n=>'$'+Math.round(n).toLocaleString();
+  const draw=()=>{if(!slots(day).length){const nd=days.find(d=>slots(d).length);if(nd)day=nd}const ts=slots(day),nd=need();if(time&&!ts.includes(time))time=null;
+   app.innerHTML=`${SV.length?`<h2>What do you need?</h2><div class="svcs">${SV.map(v=>`<button type="button" class="svc ${pick.has(v.name)?'on':''}" data-s="${esc(v.name)}"><span class="ck">${pick.has(v.name)?'✓':''}</span><span class="nm">${esc(v.name)}</span><span class="pr">${v.price?money(v.price):''}${v.mins?' · '+v.mins+' min':''}</span></button>`).join('')}</div>
+   ${pick.size?`<div class="tot">${nd.names.length} picked · about ${nd.mins} min${nd.total?' · estimated '+money(nd.total):''}</div>`:''}`:''}
+   <h2>Pick a day</h2><div class="days">${days.map(d=>`<button class="day ${ymd(d)===ymd(day)?'on':''}" data-d="${ymd(d)}" ${slots(d).length?'':'disabled'}><span>${d.toLocaleDateString(undefined,{weekday:'short'})}</span><b>${d.getDate()}</b><span>${d.toLocaleDateString(undefined,{month:'short'})}</span></button>`).join('')}</div>
    <h2>${esc(day.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))}</h2>
    ${ts.length?`<div class="times">${ts.map(t=>`<button class="t ${t===time?'on':''}" data-t="${t}">${ftime(t)}</button>`).join('')}</div>`:'<div class="empty">No open times this day</div>'}
    <h2>Your details</h2>
    <form id="f"><label>Your name<input name="name" required autocomplete="name" maxlength="80"></label>
    <label>Phone<input name="phone" type="tel" required autocomplete="tel" maxlength="30"></label>
-   <label>What is it for?<select name="type">${(A.types||['Appointment']).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>
+   ${SV.length?'':`<label>What is it for?<select name="type">${(A.types||['Appointment']).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>`}
    <label>Anything we should know? (optional)<textarea name="notes" rows="3" maxlength="400"></textarea></label>
-   <div id="err"></div><button class="btn" ${time?'':'disabled'}>${time?'Request '+esc(ftime(time)):'Pick a time above'}</button></form>`;
+   <div id="err"></div><button class="btn" ${time&&(!SV.length||pick.size)?'':'disabled'}>${SV.length&&!pick.size?'Pick what you need above':time?'Request '+esc(ftime(time)):'Pick a time above'}</button></form>`;
   };
   draw();
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
    if(b.dataset.d){day=days.find(d=>ymd(d)===b.dataset.d);time=null;keep(draw)}
-   if(b.dataset.t){time=b.dataset.t;keep(draw)}});
+   if(b.dataset.t){time=b.dataset.t;keep(draw)}
+   if(b.dataset.s){pick.has(b.dataset.s)?pick.delete(b.dataset.s):pick.add(b.dataset.s);keep(draw)}});
   const keep=fn=>{const f=$('#f'),v=f?Object.fromEntries(new FormData(f)):{};fn();const g=$('#f');if(g)for(const k in v){const el=g.elements[k];if(el)el.value=v[k]}};
   app.addEventListener('submit',async e=>{e.preventDefault();const v=Object.fromEntries(new FormData(e.target));const err=$('#err');
-   if(!time){err.textContent='Pick a time';return}if(!v.name.trim()||!v.phone.trim()){err.textContent='Add your name and phone';return}
+   if(SV.length&&!pick.size){err.textContent='Pick what you need';return}if(!time){err.textContent='Pick a time';return}const nd=need();if(!v.name.trim()||!v.phone.trim()){err.textContent='Add your name and phone';return}
    const btn=e.target.querySelector('.btn');btn.disabled=true;btn.textContent='Sending…';
-   try{await addDoc(collection(fs,root+'/requests'),{name:v.name.trim().slice(0,80),phone:v.phone.trim().slice(0,30),date:ymd(day),time,type:String(v.type||'').slice(0,60),notes:String(v.notes||'').trim().slice(0,400),created:new Date().toISOString()});
-    app.innerHTML=`<div class="done"><h2 style="margin-top:0">Request sent</h2><p>${esc(v.name.trim())}, you asked for <b>${esc(day.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))} at ${esc(ftime(time))}</b>.</p><p class="sub">${esc(A.name||'We')} will confirm with you${A.phone?' — questions? call '+esc(A.phone):''}.</p></div>`}
+   try{await addDoc(collection(fs,root+'/requests'),{name:v.name.trim().slice(0,80),phone:v.phone.trim().slice(0,30),date:ymd(day),time,type:String(v.type||nd.names.join(', ')).slice(0,60),services:nd.names.slice(0,20),total:nd.total,mins:nd.mins,notes:String(v.notes||'').trim().slice(0,400),created:new Date().toISOString()});
+    app.innerHTML=`<div class="done"><h2 style="margin-top:0">Request sent</h2><p>${esc(v.name.trim())}, you asked for ${nd.names.length?esc(nd.names.join(', '))+' on ':''}<b>${esc(day.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))} at ${esc(ftime(time))}</b>.</p><p class="sub">${esc(A.name||'We')} will confirm with you${A.phone?' — questions? call '+esc(A.phone):''}.</p></div>`}
    catch(x){btn.disabled=false;btn.textContent='Try again';err.textContent='Could not send. Please try again or call'+(A.phone?' '+A.phone:'')+'.'}});
  }
 }

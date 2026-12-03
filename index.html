@@ -102,6 +102,8 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 @media print{body>*{display:none!important}#ov{display:block!important;position:static;background:none;padding:0}#ov .sheet{max-height:none;box-shadow:none;width:100%;border-radius:0}.noprint{display:none!important}#invoice{color:#000}}
 .daybar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:end;margin:12px 0}@media(max-width:520px){.daybar{grid-template-columns:minmax(0,1fr)}}
 .hrs{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
+.svr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px auto}.svh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px 44px;gap:8px;padding:0 17px;font-size:12px;color:var(--mute);font-weight:600}
+@media(max-width:520px){.svr{grid-template-columns:minmax(0,1fr) 70px 64px 34px auto}.svh{grid-template-columns:minmax(0,1fr) 70px 64px 34px 44px}}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -176,15 +178,21 @@ const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','
 const toM=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
 function slotsFor(d){const b=book();if(b.daysOff.includes(d))return[];const [y,m,dd]=d.split('-').map(Number),h=b.hours[new Date(y,m-1,dd).getDay()]||{};if(!h.on)return[];const out=[];for(let t=toM(h.o);t+num(b.slot)<=toM(h.c);t+=num(b.slot)||30)out.push(pad(Math.floor(t/60))+':'+pad(t%60));return out}
 let pubT=null;const pubLater=()=>{clearTimeout(pubT);pubT=setTimeout(publish,1500)};
-async function publish(){if(!db||!db.set)return;const b=book(),bz=biz(),booked={};const t=today();
- Object.values(S.appts).filter(a=>a.date>=t&&!a.done).forEach(a=>(booked[a.date]=booked[a.date]||[]).push(a.time));
- Object.values(S.requests).filter(r=>r.date>=t&&!r.status).forEach(r=>(booked[r.date]=booked[r.date]||[]).push(r.time));
- const o={name:bz.name||'',phone:bz.phone||'',address:bz.address||'',hours:b.hours,slot:num(b.slot)||30,daysOff:b.daysOff.filter(x=>x>=t),types:b.types,open:!!b.open,booked,updated:new Date().toISOString()};
+async function publish(){if(!db||!db.set)return;const b=book(),bz=biz(),booked={};const t=today(),sl=num(b.slot)||30;
+ const add=(d,tm,m)=>(booked[d]=booked[d]||[]).push([toM(tm),toM(tm)+(num(m)||sl)]);
+ Object.values(S.appts).filter(a=>a.date>=t&&!a.done).forEach(a=>add(a.date,a.time,a.mins));
+ Object.values(S.requests).filter(r=>r.date>=t&&!r.status).forEach(r=>add(r.date,r.time,r.mins));
+ const services=Object.values(S.services).filter(v=>v.online!==false).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>({name:v.name,price:num(v.price),mins:num(v.mins)||sl}));
+ const o={name:bz.name||'',phone:bz.phone||'',address:bz.address||'',hours:b.hours,slot:num(b.slot)||30,daysOff:b.daysOff.filter(x=>x>=t),types:b.types,services,open:!!b.open,booked,updated:new Date().toISOString()};
  const k=JSON.stringify({...o,updated:0});if(k===publish.last)return;publish.last=k;try{await db.set('public','avail',o)}catch(e){}}
 function acceptReq(r){let c=byName().find(c=>(r.phone&&(c.phone||'').replace(/\D/g,'')===r.phone.replace(/\D/g,''))||c.name.toLowerCase()===r.name.toLowerCase());
  if(!c){c={id:uid(),name:r.name,phone:r.phone};save('clients',c)}
- save('appts',{id:uid(),client:c.id,date:r.date,time:r.time,type:r.type,notes:[r.notes,'Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);toast('Booked '+r.name)}
-const reqRow=r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto;cursor:default"><div><div class="t">${esc(r.name)} · ${esc(fdate(r.date))} ${esc(ftime(r.time))}</div><div class="m">${esc([r.type,r.phone,r.notes].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-racc="${esc(r.id)}">Accept</button><button class="btn ghost sm" data-rdec="${esc(r.id)}">Decline</button></div></div>`;
+ save('appts',{id:uid(),client:c.id,date:r.date,time:r.time,type:(r.services&&r.services.length?r.services.join(', '):r.type)||'Appointment',mins:num(r.mins)||'',notes:[r.notes,num(r.total)?'Est. '+$$(num(r.total)):'','Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);toast('Booked '+r.name)}
+function svcEditor(){const sv=Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name));
+ return `<div class="sub" style="margin-bottom:8px">Each service with its price and how long it takes. Checked ones show on the client booking page, where clients pick what they need.</div>
+ <div class="list">${sv.length?`<div class="svh"><span>Service</span><span>Price $</span><span>Minutes</span><span>Online</span><span></span></div>`:''}${sv.map(v=>`<div class="row svr" style="cursor:default"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><input type="number" inputmode="numeric" data-sv="${esc(v.id)}" data-k="mins" value="${esc(v.mins??'')}" placeholder="${num(book().slot)||30}" aria-label="Minutes"><input type="checkbox" data-sv="${esc(v.id)}" data-k="online" ${v.online!==false?'checked':''} style="width:24px;min-height:24px;justify-self:center" aria-label="Show online"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No services yet — add them below (cut, wash &amp; set, color…)</div>'}</div>
+ <div class="add svr"><input id="svn" placeholder="Service (e.g. Cut)"><input id="svp" type="number" inputmode="decimal" placeholder="Price"><input id="svm" type="number" inputmode="numeric" placeholder="Minutes"><span></span><button class="btn sm" data-addsv>Add</button></div>`}
+const reqRow=r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto;cursor:default"><div><div class="t">${esc(r.name)} · ${esc(fdate(r.date))} ${esc(ftime(r.time))}</div><div class="m">${esc([(r.services&&r.services.length?r.services.join(', '):r.type),num(r.mins)?r.mins+' min':'',num(r.total)?'about '+$$(num(r.total)):'',r.phone,r.notes].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-racc="${esc(r.id)}">Accept</button><button class="btn ghost sm" data-rdec="${esc(r.id)}">Decline</button></div></div>`;
 const nextInv=()=>Math.max(1000,...Object.values(S.wigs).map(w=>num(w.invNo)))+1;
 const logW=(w,type,note,amt)=>{w.log=[...(w.log||[]),{date:today(),type,note:note||'',amt:amt||0}]};
 const wdesc=w=>[(w.num?'#'+w.num:''),w.company,w.type,w.color&&'color '+w.color,w.length].filter(Boolean).join(' · ');
@@ -272,7 +280,7 @@ function render(){
    <div class="money">${owe>0.5?`<div class="left">${$$(owe)} owes</div>`:(cw.length?'<div class="paid">Paid up</div>':'')}<div class="m">paid ${$$(cw.reduce((a,w)=>a+paid(w),0))}</div></div></button>`}).join('')||'<div class="empty">No clients yet</div>'}</div>`;
  }
  if(view==='book'){
-  const taken={};Object.values(S.appts).filter(a=>a.date===bookDate).forEach(a=>taken[a.time]=a);
+  const taken={},sl=num(book().slot)||30;Object.values(S.appts).filter(a=>a.date===bookDate&&!a.done).forEach(a=>{const st=toM(a.time),en=st+(num(a.mins)||sl);for(const x of slotsFor(bookDate)){const m=toM(x);if(m>=st&&m<en&&!taken[x])taken[x]=a}});
   const slots=slotsFor(bookDate);
   calM=calM||bookDate.slice(0,7);const [cy,cm]=calM.split('-').map(Number),first=new Date(cy,cm-1,1),days=new Date(cy,cm,0).getDate(),lead=first.getDay();
   let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
@@ -303,9 +311,9 @@ function render(){
   <div class="grid" style="margin-top:12px"><label>Appointment length<select id="bslot">${[15,20,30,45,60,90].map(m=>`<option value="${m}" ${num(b.slot)===m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
   <label>Days off (closed dates)<input id="boff" placeholder="Pick a date to add" type="date"></label></div>
   <div class="tools" style="margin-top:8px">${b.daysOff.filter(x=>x>=today()).sort().map(x=>`<button class="chip" data-offrm="${x}">${esc(fdate(x))} ×</button>`).join('')||'<span class="sub">No days off set</span>'}</div>
-  <h2>What clients can book</h2><div class="sub" style="margin-bottom:8px">One per line</div><textarea id="btypes" rows="5">${esc(b.types.join('\n'))}</textarea>
+  <h2>Services clients can pick</h2>${svcEditor()}
   <div class="tools"><button class="btn" data-savebk>Save settings</button></div>
-  <h2>Prices &amp; workers</h2><div class="sub">Service prices are in the <b>Money</b> tab; your repair lady, colorist and stylist are in <b>Sent out</b>.</div>`;
+  <div class="sub" style="margin-top:14px">Your repair lady, colorist and stylist are in <b>Sent out</b>.</div>`;
  }
  if(view==='stock'){
   const W2=Object.values(S.wigs),cnt=st=>W2.filter(w=>st==='All'||(st==='Sold'?w.soldDate&&w.status!=='Returned':w.status===st)).length;
@@ -360,9 +368,7 @@ function render(){
   <h2>How they paid</h2><div class="list"><div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><b>Method</b><b class="money">This month</b><b class="money">All time</b></div>
   ${METHODS.map(m=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><span>${m}</span><span class="money">${$$(bm[m]||0)}</span><span class="money">${$$(ba[m]||0)}</span></div>`).join('')}</div>
   <h2>Who owes</h2><div class="list">${owe.map(x=>`<button class="row" data-client="${esc(x.c.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc(x.c.name)}</div><div class="m">Total ${$$(x.t)} · paid ${$$(x.p)}</div></div><div class="money"><div class="left">${$$(x.o)} owed</div></div></button>`).join('')||'<div class="empty">Nobody owes anything</div>'}</div>
-  <h2>Price list</h2><div class="sub" style="margin-bottom:8px">Set what each service costs. When you add a service to a wig, the price fills in by itself.</div>
-  <div class="list">${Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) 110px auto"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No prices yet — add your services below</div>'}</div>
-  <div class="add" style="grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto"><input id="svn" placeholder="Service (e.g. Wash & set)"><input id="svp" type="number" inputmode="decimal" placeholder="Price"><button class="btn sm" data-addsv>Add</button></div>`;
+  <h2>Services &amp; prices</h2>${svcEditor()}`;
  }
  const hadFocus=document.activeElement&&document.activeElement.id==='q',pos=hadFocus?document.activeElement.selectionStart:0;
  m.innerHTML=h;
@@ -500,7 +506,7 @@ function newClientFrom(o,key){if(o[key]!=='__new')return o[key];const n=(o.newcl
 
 function editAppt(a,pre={}){a=a||{id:uid(),date:bookDate||today(),time:'10:00',type:'Fitting',...pre};const isNew=!S.appts[a.id];
  open(hd(isNew?'Book appointment':'Appointment')+`<div class="grid">${field('client','Client',a.client,0,clientOpts(),'full')}<label class="full" id="nc" style="display:none">New client name<input name="newclient"></label>
- ${field('date','Date',a.date,'date')}${field('time','Time',a.time,'time')}${field('type','For',a.type,0,ATYPES,'full')}${field('notes','Notes',a.notes,'area',0,'full')}
+ ${field('date','Date',a.date,'date')}${field('time','Time',a.time,'time')}<label class="full">For<input name="type" list="atl" value="${esc(a.type||'')}"><datalist id="atl">${[...new Set([...Object.values(S.services).map(v=>v.name),...ATYPES])].map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>${field('mins','Length (minutes)',a.mins||'','number')}${field('notes','Notes',a.notes,'area',0,'full')}
  <label class="full" style="display:flex;gap:10px;align-items:center;font-size:15px"><input type="checkbox" name="done" style="width:22px;min-height:22px" ${a.done?'checked':''}> Done</label></div>
  <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-dela="${esc(a.id)}">Cancel appointment</button>`}<button class="btn" data-savea="${esc(a.id)}">${isNew?'Book it':'Save'}</button></div>`)}
 
@@ -515,7 +521,7 @@ document.addEventListener('change',e=>{const t=e.target;if(!draft||!$('#ov').cla
  if(t.dataset.pe!==undefined){keepDraft();const p=draft.payments[+t.dataset.pe];p[t.dataset.k]=t.dataset.k==='amt'?num(t.value):t.value;const s=$('#sheet').scrollTop;editWig(draft);$('#sheet').scrollTop=s}
  if(t.dataset.re!==undefined){keepDraft();draft.repairs[+t.dataset.re].cost=num(t.value);const s=$('#sheet').scrollTop;editWig(draft);$('#sheet').scrollTop=s}});
 $('#ov').addEventListener('click',e=>{if(e.target.id==='ov')close()});
-document.addEventListener('change',e=>{const t=e.target;if(t.dataset.sv===undefined)return;const v=S.services[t.dataset.sv];if(!v)return;const nv={...v,[t.dataset.k]:t.dataset.k==='price'?num(t.value):t.value.trim()};if(nv.name)save('services',nv)});
+document.addEventListener('change',e=>{const t=e.target;if(t.dataset.sv===undefined)return;const v=S.services[t.dataset.sv];if(!v)return;const k=t.dataset.k,nv={...v,[k]:k==='online'?t.checked:(k==='price'||k==='mins')?num(t.value):t.value.trim()};if(nv.name)save('services',nv)});
 document.addEventListener('change',e=>{const t=e.target,id=curClient();if(!id)return;
  if(t.dataset.cpe!==undefined){updWig(t.dataset.cpe,w=>{const p=w.payments[+t.dataset.i];p[t.dataset.k]=t.dataset.k==='amt'?num(t.value):t.value});reClient(id)}
  if(t.dataset.cse!==undefined){updWig(t.dataset.cse,w=>{w.repairs[+t.dataset.i].cost=num(t.value)});reClient(id)}});
@@ -545,7 +551,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.copy!==undefined){const i=$('#blink');try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied'),()=>{i.select();toast('Select and copy the link')})}catch(e){i.select()}return}
  if(D.offrm){const bb=book();save('settings',{...bb,id:'booking',daysOff:bb.daysOff.filter(x=>x!==D.offrm)});return}
  if(D.savebk!==undefined){const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
-  save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),types:$('#btypes').value.split('\n').map(x=>x.trim()).filter(Boolean),open:$('#bopen').checked});
+  save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked});
   save('settings',{...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()});toast('Settings saved');return}
  if(D.stf){stFilter=D.stf;render();return}
  if(D.recv!==undefined){receiveWig();return}
@@ -585,7 +591,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.cpr){if(b.textContent!=='Remove?'){b.textContent='Remove?';return}const id=curClient();updWig(D.cpr,w=>w.payments.splice(+D.i,1));reClient(id);return}
  if(D.csa!==undefined){const id=curClient(),work=$('#csw').value.trim();if(!work){toast('Type the service');return}const wid=pickWig($('#csvc'));updWig(wid,w=>{w.repairs=[...(w.repairs||[]),{work,cost:num($('#csc').value),date:$('#csd').value||today(),done:false}];if(/repair|re-?knot|fix|lace|patch/i.test(work))w.status='In for repair'});toast('Service added');reClient(id);return}
  if(D.csr){if(b.textContent!=='Remove?'){b.textContent='Remove?';return}const id=curClient();updWig(D.csr,w=>w.repairs.splice(+D.i,1));reClient(id);return}
- if(D.addsv!==undefined){const n=$('#svn').value.trim();if(!n){toast('Type the service name');return}save('services',{id:uid(),name:n,price:num($('#svp').value)});toast('Price added');return}
+ if(D.addsv!==undefined){const n=$('#svn').value.trim();if(!n){toast('Type the service name');return}save('services',{id:uid(),name:n,price:num($('#svp').value),mins:num($('#svm').value)||'',online:true});toast('Price added');return}
  if(D.rmsv){if(b.textContent!=='Delete?'){b.textContent='Delete?';return}del('services',D.rmsv);return}
  if(D.sort){wigSort=D.sort;render();return}
  if(D.slot){editAppt(null,{date:bookDate,time:D.slot});return}
@@ -606,7 +612,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.delw){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('wigs',D.delw);close();return}
  if(D.savea){const o=read();const c=newClientFrom(o,'client');if(!c){toast('Choose a client');return}if(!o.date||!o.time){toast('Pick a date and time');return}
   const clash=Object.values(S.appts).find(a=>a.id!==D.savea&&a.date===o.date&&a.time===o.time&&!a.done);if(clash&&b.textContent!=='Book anyway'){b.textContent='Book anyway';toast(client(clash.client).name+' already has that time');return}
-  save('appts',{id:D.savea,client:c,date:o.date,time:o.time,type:o.type,notes:o.notes,done:o.done});bookDate=o.date;close();toast('Booked '+fdate(o.date)+' '+ftime(o.time));return}
+  save('appts',{id:D.savea,client:c,date:o.date,time:o.time,type:o.type,mins:num(o.mins)||'',notes:o.notes,done:o.done});bookDate=o.date;close();toast('Booked '+fdate(o.date)+' '+ftime(o.time));return}
  if(D.dela){if(b.textContent!=='Tap again to cancel'){b.textContent='Tap again to cancel';return}del('appts',D.dela);close();return}
 });
 

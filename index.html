@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1540">
+<meta name="app-version" content="20261203-1700">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -522,7 +522,8 @@ function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client)
  const grp=([c,lab])=>{const L=svcOf(c);return `<div class="sec"><div class="hd" style="margin:0 0 6px"><h3>${lab}</h3></div>${L.length?`<div class="opts">${L.map(v=>{const r=has(v.name);return `<button type="button" class="opt ${r?'on':''}" data-otog="${esc(v.name)}" data-p="${esc(num(v.price))}" data-c="${c}"><span class="ck">${r?'✓':''}</span><span>${esc(v.name)}</span><b>${$$(r?num(r.cost):num(v.price))}</b></button>`}).join('')}</div>`:`<div class="sub">No ${lab.toLowerCase()} yet. <button class="chip" data-prices>Add them to the price list</button></div>`}</div>`};
  const others=(d.repairs||[]).filter(r=>!Object.values(S.services).some(v=>v.name===r.work&&(v.cat==='Color'||v.cat==='Cap')));
  open(hd(isNew?'New order':'Order · '+cn)+`${isNew?'':repairBadge(d)}<div class="grid">
- <label class="full">Client name<input id="o_c" list="o_cl" value="${esc(cn)}" placeholder="Type the client's name" autocomplete="off"><datalist id="o_cl">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+ <label>Client name<input id="o_c" list="o_cl" value="${esc(cn)}" placeholder="Type the client's name" autocomplete="off"><datalist id="o_cl">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+ <label>Client phone<input id="o_ph" type="tel" value="${esc(d._phone??(d.client&&S.clients[d.client]?S.clients[d.client].phone||'':''))}" placeholder="for texting the invoice"></label>
  <label>Date<input id="o_d" type="date" value="${esc(d.bought||today())}"></label>
  <label>Wig brand<input id="o_b" list="o_bl" value="${esc(d.line||'')}" placeholder="e.g. Delia"><datalist id="o_bl">${lines().map(l=>`<option value="${esc(l)}">`).join('')}</datalist></label>
  <label>Wig code<input id="o_k" value="${esc(d.color||'')}" placeholder="e.g. 42"></label><label>Serial #<input id="o_s" value="${esc(d.serial||'')}" placeholder="from the wig's tag"></label>
@@ -534,8 +535,17 @@ function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client)
  ${pay?`<div class="sub" style="margin-top:6px">Paid after deposit: ${$$(pay)}</div>`:''}
  <div class="balbig ${bal>0.5?'owe':''}"><span>Balance</span><b id="t_b">${bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full'}</b></div>
  ${isNew?'':`<div class="sec"><h3>Add a payment</h3><div class="add" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><input id="o_pa" type="number" inputmode="decimal" placeholder="Amount"><select id="o_pm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn sm" data-opay>Add</button></div></div>`}
- <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-odel="${esc(d.id)}">Delete</button>`}<button class="btn" data-osave>Save</button></div>`)}
-function keepOrder(){const g=id=>{const e=$('#'+id);return e?e.value:''};od._cname=g('o_c').trim();od.bought=g('o_d')||today();od.line=g('o_b').trim();od.color=g('o_k').trim();od.serial=g('o_s').trim();od.price=num(g('o_p'));od.deposit=num(g('o_dep'));od.depMethod=g('o_dm')||'Cash'}
+ <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-odel="${esc(d.id)}">Delete</button>`}<span style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" data-oinv>Send invoice</button><button class="btn" data-osave>Save</button></span></div>`)}
+function invText(w,name){const md=d=>{if(!d)return'';const[y,m,dd]=d.split('-').map(Number);return m+'/'+dd+'/'+y};const m$=n=>'$'+Math.round(n).toLocaleString();
+ const L=[];if(num(w.price))L.push(['Wig'+([w.line,w.color&&'code '+w.color].filter(Boolean).length?' ('+[w.line,w.color&&'code '+w.color].filter(Boolean).join(', ')+')':''),num(w.price)]);(w.repairs||[]).forEach(r=>L.push([r.work,num(r.cost)]));
+ const tot=L.reduce((a,x)=>a+x[1],0),dep=num(w.deposit),pay=(w.payments||[]).reduce((a,p)=>a+num(p.amt),0),owed=tot-dep-pay;
+ return `Hi ${(name||'').split(' ')[0]||'there'},\nHere is your invoice:\n\nDate: ${md(w.bought||today())}\n\nServices:\n${L.map(([n,a])=>n+' - '+m$(a)).join('\n')||'—'}\n\nTotal: ${m$(tot)}\nDeposit: -${m$(dep)}${pay?'\nPaid: -'+m$(pay):''}\nAmount owed: ${m$(Math.max(0,owed))}\n\nThank you for being our customer!`}
+function sendInvoice(){keepOrder();const name=od._cname||(od.client?client(od.client).name:''),txt=invText(od,name),ph=(od._phone||'').replace(/\D/g,''),intl=ph.length===10?'1'+ph:ph;
+ open(hd('Send invoice')+`<div class="sub" style="margin-bottom:8px">This is the message. You can change it before sending.</div><textarea id="itx" rows="14" style="font-size:16px">${esc(txt)}</textarea>
+ <div class="tools" style="margin-top:12px"><a class="btn" id="iwa" href="https://wa.me/${intl}?text=${encodeURIComponent(txt)}" target="_blank" style="text-decoration:none">Send on WhatsApp</a><a class="btn ghost" id="ism" href="sms:${ph}${/iPhone|iPad|Mac/.test(navigator.userAgent)?'&':'?'}body=${encodeURIComponent(txt)}" style="text-decoration:none">Send as text</a><button class="btn ghost" data-icopy>Copy</button></div>
+ ${ph?'':'<div class="sub">No phone number on this client — WhatsApp will ask who to send it to.</div>'}
+ <div class="foot"><span></span><button class="btn ghost" data-iback2>Back to order</button></div>`)}
+function keepOrder(){const g=id=>{const e=$('#'+id);return e?e.value:''};od._cname=g('o_c').trim();od._phone=g('o_ph').trim();od.bought=g('o_d')||today();od.line=g('o_b').trim();od.color=g('o_k').trim();od.serial=g('o_s').trim();od.price=num(g('o_p'));od.deposit=num(g('o_dep'));od.depMethod=g('o_dm')||'Cash'}
 function liveOrder(){if(!od||!$('#o_p'))return;const svT=(od.repairs||[]).reduce((a,r)=>a+num(r.cost),0),p=num($('#o_p').value),tot=p+svT,pay=(od.payments||[]).reduce((a,x)=>a+num(x.amt),0),bal=tot-num($('#o_dep').value)-pay;
  $('#t_w').textContent=$$(p);$('#t_t').textContent=$$(tot);$('#t_b').textContent=bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full';$('#t_b').parentElement.classList.toggle('owe',bal>0.5)}
 function priceList(back){open(hd('Price list')+`<div class="sub" style="margin-bottom:10px">Your color jobs and cap services with their prices. Changes save as you type.</div>
@@ -693,6 +703,7 @@ document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-ord]');
 document.addEventListener('input',e=>{if(['o_p','o_dep'].includes(e.target.id))liveOrder();if(e.target.id==='oq'){oq=e.target.value;render()}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bi===undefined||t.dataset.k!=='serial'||!bd)return;const i=bd.items[+t.dataset.bi],w=findSerial(t.value);i.wig=w?w.id:'';if(w){i.code=i.code||w.color||''}reOut()});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.bc===undefined||!bd)return;bd.items[+t.dataset.bc].bill=t.checked;reOut()});
+document.addEventListener('input',e=>{if(e.target.id!=='itx')return;const v=encodeURIComponent(e.target.value),a=$('#iwa'),b=$('#ism');if(a)a.href=a.href.replace(/text=.*$/,'text='+v);if(b)b.href=b.href.replace(/body=.*$/,'body='+v)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -713,14 +724,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.fs){const w=S.wigs[D.fs];if(w)sellWig({...w,client:D.c});return}
  if(D.moretabs!==undefined){let a=false;try{a=localStorage.getItem('sb_adv')==='1'}catch(e){}try{localStorage.setItem('sb_adv',a?'0':'1')}catch(e){}if(a&&['today','stock','wigs','sheet','out','admin'].includes(view))view='orders';render();return}
  if(D.neword!==undefined){editOrder();return}
+ if(D.oinv!==undefined){sendInvoice();return}
+ if(D.iback2!==undefined){drawOrder();return}
+ if(D.icopy!==undefined){const t=$('#itx');try{navigator.clipboard.writeText(t.value).then(()=>toast('Copied'),()=>{t.select();toast('Select all and copy')})}catch(e){t.select()}return}
  if(D.prices!==undefined){if($('#o_c')){keepOrder();priceList(true)}else priceList(false);return}
  if(D.plback!==undefined){drawOrder();return}
  if(D.pladd){const n=$('#pn_'+D.pladd).value.trim();if(!n){toast('Type the name');return}save('services',{id:uid(),name:n,price:num($('#pp_'+D.pladd).value),cat:D.pladd,online:false});setTimeout(()=>priceList(priceList.back),30);return}
  if(D.plq){save('services',{id:uid(),name:D.n,price:'',cat:D.plq,online:false});setTimeout(()=>priceList(priceList.back),30);return}
  if(D.otog){keepOrder();const i=(od.repairs||[]).findIndex(r=>r.work===D.otog);if(i>=0)od.repairs.splice(i,1);else od.repairs=[...(od.repairs||[]),{work:D.otog,cost:num(D.p),cat:D.c,date:od.bought||today(),done:false}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;return}
  if(D.opay!==undefined){keepOrder();const a=num($('#o_pa').value);if(!a){toast('Enter an amount');return}od.payments=[...(od.payments||[]),{amt:a,method:$('#o_pm').value,date:today()}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;toast('Payment added — tap Save');return}
- if(D.osave!==undefined){keepOrder();const n=od._cname;if(!n){toast("Type the client's name");return}let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n};save('clients',c)}
-  if(od.line)addLine(od.line);const w={...od,client:c.id};delete w._cname;if(num(w.deposit)&&!w.depDate)w.depDate=w.bought;save('wigs',w);close();toast('Order saved');od=null;return}
+ if(D.osave!==undefined){keepOrder();const n=od._cname;if(!n){toast("Type the client's name");return}let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n,phone:od._phone||''};save('clients',c)}else if(od._phone&&od._phone!==(c.phone||'')){c={...c,phone:od._phone};save('clients',c)}
+  if(od.line)addLine(od.line);const w={...od,client:c.id};delete w._cname;delete w._phone;if(num(w.deposit)&&!w.depDate)w.depDate=w.bought;save('wigs',w);close();toast('Order saved');od=null;return}
  if(D.odel){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('wigs',D.odel);close();od=null;return}
  if(D.recv!==undefined){receiveWig();return}
  if(D.recvsave){const o=read();if(!o.num&&!o.serial&&!o.color){toast('Type the wig number or serial');return}const w={id:uid(),client:'',status:'In stock',where:'In shop',line:lineFrom(o),num:o.num,serial:o.serial,company:o.company,color:o.color,length:o.length,type:o.type,supplier:o.supplier,cost:num(o.cost),price:num(o.price),received:o.received||today(),bought:o.received||today(),notes:o.notes,payments:[],repairs:[]};logW(w,'Received',o.supplier?'from '+o.supplier:'',num(o.cost));save('wigs',w);toast('Added to stock');if(D.recvsave==='more')receiveWig();else close();return}

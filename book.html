@@ -88,7 +88,7 @@ else{
    <label>Phone<input name="phone" type="tel" required autocomplete="tel" maxlength="30"></label>
    ${SV.length?'':`<label>What is it for?<select name="type">${(A.types||['Appointment']).map(t=>`<option>${esc(t)}</option>`).join('')}</select></label>`}
    <label>Anything we should know? (optional)<textarea name="notes" rows="3" maxlength="400"></textarea></label>
-   <div id="err"></div><button class="btn" ${time&&(!SV.length||pick.size)?'':'disabled'}>${SV.length&&!pick.size?'Pick what you need above':time?'Request '+esc(ftime(time)):'Pick a time above'}</button></form>`;
+   <div id="err"></div><button class="btn" ${time&&(!SV.length||pick.size)?'':'disabled'}>${SV.length&&!pick.size?'Pick what you need above':time?(A.auto?'Book ':'Request ')+esc(ftime(time)):'Pick a time above'}</button></form>`;
   };
   draw();
   app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
@@ -100,7 +100,7 @@ else{
    if(SV.length&&!pick.size){err.textContent='Pick what you need';return}if(!time){err.textContent='Pick a time';return}const nd=need();if(!v.name.trim()||!v.phone.trim()){err.textContent='Add your name and phone';return}
    const btn=e.target.querySelector('.btn');btn.disabled=true;btn.textContent='Sending…';
    try{await addDoc(collection(fs,root+'/requests'),{name:v.name.trim().slice(0,80),phone:v.phone.trim().slice(0,30),date:ymd(day),time,type:String(v.type||nd.names.join(', ')).slice(0,60),services:nd.names.slice(0,20),total:nd.total,mins:nd.mins,notes:String(v.notes||'').trim().slice(0,400),created:new Date().toISOString()});
-    app.innerHTML=`<div class="done"><h2 style="margin-top:0">Request sent</h2><p>${esc(v.name.trim())}, you asked for ${nd.names.length?esc(nd.names.join(', '))+' on ':''}<b>${esc(day.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))} at ${esc(ftime(time))}</b>.</p><p class="sub">${esc(A.name||'We')} will confirm with you${A.phone?' — questions? call '+esc(A.phone):''}.</p></div>`}
+    app.innerHTML=`<div class="done"><h2 style="margin-top:0">${A.auto?'You’re booked!':'Request sent'}</h2><p>${esc(v.name.trim())}, you asked for ${nd.names.length?esc(nd.names.join(', '))+' on ':''}<b>${esc(day.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))} at ${esc(ftime(time))}</b>.</p><p class="sub">${A.auto?'See you then':esc(A.name||'We')+' will confirm with you'}${A.phone?' — questions? call '+esc(A.phone):''}.</p></div>`}
    catch(x){btn.disabled=false;btn.textContent='Try again';err.textContent='Could not send. Please try again or call'+(A.phone?' '+A.phone:'')+'.'}});
  }
 }

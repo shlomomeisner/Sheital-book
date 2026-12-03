@@ -174,7 +174,7 @@ let shFilter='All',calM=null,stFilter='In stock',stQ='';
 const biz=()=>S.settings.main||{};
 const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const DEFH=[{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'13:00'},{on:0,o:'10:00',c:'19:00'}];
-const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','Pickup','Wash & set','Repair drop-off'],auto:false,open:true,...(S.settings.booking||{})});
+const book=()=>({hours:DEFH,slot:30,daysOff:[],types:['Consultation','Fitting','Pickup','Wash & set','Repair drop-off'],auto:true,open:true,...(S.settings.booking||{})});
 const toM=t=>{const[h,m]=(t||'0:0').split(':').map(Number);return h*60+m};
 function slotsFor(d){const b=book();if(b.daysOff.includes(d))return[];const [y,m,dd]=d.split('-').map(Number),h=b.hours[new Date(y,m-1,dd).getDay()]||{};if(!h.on)return[];const out=[];for(let t=toM(h.o);t+num(b.slot)<=toM(h.c);t+=num(b.slot)||30)out.push(pad(Math.floor(t/60))+':'+pad(t%60));return out}
 let pubT=null;const pubLater=()=>{clearTimeout(pubT);pubT=setTimeout(publish,1500)};
@@ -183,11 +183,12 @@ async function publish(){if(!db||!db.set)return;const b=book(),bz=biz(),booked={
  Object.values(S.appts).filter(a=>a.date>=t&&!a.done).forEach(a=>add(a.date,a.time,a.mins));
  Object.values(S.requests).filter(r=>r.date>=t&&!r.status).forEach(r=>add(r.date,r.time,r.mins));
  const services=Object.values(S.services).filter(v=>v.online!==false).sort((a,b)=>a.name.localeCompare(b.name)).map(v=>({name:v.name,price:num(v.price),mins:num(v.mins)||sl}));
- const o={name:bz.name||'',phone:bz.phone||'',address:bz.address||'',hours:b.hours,slot:num(b.slot)||30,daysOff:b.daysOff.filter(x=>x>=t),types:b.types,services,open:!!b.open,booked,updated:new Date().toISOString()};
+ const o={name:bz.name||'',phone:bz.phone||'',address:bz.address||'',hours:b.hours,slot:num(b.slot)||30,daysOff:b.daysOff.filter(x=>x>=t),types:b.types,services,open:!!b.open,auto:!!b.auto,booked,updated:new Date().toISOString()};
  const k=JSON.stringify({...o,updated:0});if(k===publish.last)return;publish.last=k;try{await db.set('public','avail',o)}catch(e){}}
-function acceptReq(r){let c=byName().find(c=>(r.phone&&(c.phone||'').replace(/\D/g,'')===r.phone.replace(/\D/g,''))||c.name.toLowerCase()===r.name.toLowerCase());
- if(!c){c={id:uid(),name:r.name,phone:r.phone};save('clients',c)}
- save('appts',{id:uid(),client:c.id,date:r.date,time:r.time,type:(r.services&&r.services.length?r.services.join(', '):r.type)||'Appointment',mins:num(r.mins)||'',notes:[r.notes,num(r.total)?'Est. '+$$(num(r.total)):'','Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);toast('Booked '+r.name)}
+function acceptReq(r,quiet){let c=byName().find(c=>(r.phone&&(c.phone||'').replace(/\D/g,'')===r.phone.replace(/\D/g,''))||c.name.toLowerCase()===r.name.toLowerCase());
+ if(!c){const dg=(r.phone||'').replace(/\D/g,'');c={id:dg?'c_'+dg:'c_'+r.id,name:r.name,phone:r.phone};save('clients',c)}
+ save('appts',{id:'r_'+r.id,client:c.id,date:r.date,time:r.time,type:(r.services&&r.services.length?r.services.join(', '):r.type)||'Appointment',mins:num(r.mins)||'',notes:[r.notes,num(r.total)?'Est. '+$$(num(r.total)):'','Booked online'].filter(Boolean).join(' · '),done:false});del('requests',r.id);if(!quiet)toast('Booked '+r.name)}
+let autoBusy=false;function autoAccept(){if(!book().auto||autoBusy)return;const rq=Object.values(S.requests).filter(r=>!r.status&&r.name&&r.date);if(!rq.length)return;autoBusy=true;rq.forEach(r=>acceptReq(r,true));toast(rq.length+' new online booking'+(rq.length===1?'':'s')+' added to the calendar');setTimeout(()=>autoBusy=false,3000)}
 function svcEditor(){const sv=Object.values(S.services).sort((a,b)=>a.name.localeCompare(b.name));
  return `<div class="sub" style="margin-bottom:8px">Each service with its price and how long it takes. Checked ones show on the client booking page, where clients pick what they need.</div>
  <div class="list">${sv.length?`<div class="svh"><span>Service</span><span>Price $</span><span>Minutes</span><span>Online</span><span></span></div>`:''}${sv.map(v=>`<div class="row svr" style="cursor:default"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><input type="number" inputmode="numeric" data-sv="${esc(v.id)}" data-k="mins" value="${esc(v.mins??'')}" placeholder="${num(book().slot)||30}" aria-label="Minutes"><input type="checkbox" data-sv="${esc(v.id)}" data-k="online" ${v.online!==false?'checked':''} style="width:24px;min-height:24px;justify-self:center" aria-label="Show online"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No services yet — add them below (cut, wash &amp; set, color…)</div>'}</div>
@@ -280,7 +281,7 @@ function render(){
    <div class="money">${owe>0.5?`<div class="left">${$$(owe)} owes</div>`:(cw.length?'<div class="paid">Paid up</div>':'')}<div class="m">paid ${$$(cw.reduce((a,w)=>a+paid(w),0))}</div></div></button>`}).join('')||'<div class="empty">No clients yet</div>'}</div>`;
  }
  if(view==='book'){
-  const taken={},sl=num(book().slot)||30;Object.values(S.appts).filter(a=>a.date===bookDate&&!a.done).forEach(a=>{const st=toM(a.time),en=st+(num(a.mins)||sl);for(const x of slotsFor(bookDate)){const m=toM(x);if(m>=st&&m<en&&!taken[x])taken[x]=a}});
+  const taken={},sl=num(book().slot)||30;[...Object.values(S.appts),...Object.values(S.requests).map(r=>({...r,client:'',_req:1}))].filter(a=>a.date===bookDate&&!a.done).forEach(a=>{const st=toM(a.time),en=st+(num(a.mins)||sl);for(const x of slotsFor(bookDate)){const m=toM(x);if(m>=st&&m<en&&!taken[x])taken[x]=a}});
   const slots=slotsFor(bookDate);
   calM=calM||bookDate.slice(0,7);const [cy,cm]=calM.split('-').map(Number),first=new Date(cy,cm-1,1),days=new Date(cy,cm,0).getDate(),lead=first.getDay();
   let cells='';for(let i=0;i<lead;i++)cells+='<div></div>';
@@ -296,7 +297,7 @@ function render(){
   <div class="daybar"><button class="btn" data-new="appt">+ Book appointment</button><label>Go to day<input type="date" id="bd" value="${esc(bookDate)}"></label></div>
   ${slots.length?'':`<div class="empty" style="margin-bottom:12px">Closed this day (change hours in Settings)</div>`}
   <div class="sub" style="margin-bottom:10px">${esc(fdate(bookDate))} — tap an open time to book it</div>
-  <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a.id)}">${esc(ftime(t))}<small>${esc(client(a.client).name)}</small></button>`:`<button class="slot" data-slot="${t}">${esc(ftime(t))}<small>Open</small></button>`}).join('')}</div>`;
+  <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a._req?"r_"+a.id:a.id)}">${esc(ftime(t))}<small>${esc(a._req?a.name:client(a.client).name)}</small></button>`:`<button class="slot" data-slot="${t}">${esc(ftime(t))}<small>Open</small></button>`}).join('')}</div>`;
   const odd=Object.values(S.appts).filter(a=>a.date===bookDate&&!slots.includes(a.time));
   if(odd.length)h+=`<h2>Other times</h2><div class="list">${odd.map(a=>apptRow(a)).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
@@ -306,6 +307,7 @@ function render(){
   h+=`<h2>Client booking page</h2><div class="sub" style="margin-bottom:8px">Send this link to clients. They only see open times and can request an appointment — nothing else.</div>
   <div class="tools"><input id="blink" value="${esc(link)}" readonly><button class="btn" data-copy>Copy link</button><a class="btn ghost" href="${esc(link)}" target="_blank" style="text-decoration:none">Open</a></div>
   <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bopen" ${b.open?'checked':''} style="width:22px;min-height:22px"> Online booking is on</label>
+  <label style="display:flex;gap:10px;align-items:center;font-size:15px;margin:6px 0"><input type="checkbox" id="bauto" ${b.auto?'checked':''} style="width:22px;min-height:22px"> Put online bookings straight on my calendar (turn off to approve each one)</label>
   <h2>Business details</h2><div class="grid"><label>Business name<input id="bzn" value="${esc(bz.name||'')}"></label><label>Phone<input id="bzp" type="tel" value="${esc(bz.phone||'')}"></label><label class="full">Address<input id="bza" value="${esc(bz.address||'')}"></label></div>
   <h2>Hours</h2><div class="list">${DAYN.map((d,i)=>{const x=b.hours[i]||DEFH[i];return `<div class="row hrs" style="cursor:default"><label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" data-hon="${i}" ${x.on?'checked':''} style="width:22px;min-height:22px">${d}</label><input type="time" data-ho="${i}" value="${esc(x.o)}" aria-label="${d} open"><input type="time" data-hc="${i}" value="${esc(x.c)}" aria-label="${d} close"></div>`}).join('')}</div>
   <div class="grid" style="margin-top:12px"><label>Appointment length<select id="bslot">${[15,20,30,45,60,90].map(m=>`<option value="${m}" ${num(b.slot)===m?'selected':''}>${m} minutes</option>`).join('')}</select></label>
@@ -551,7 +553,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.copy!==undefined){const i=$('#blink');try{navigator.clipboard.writeText(i.value).then(()=>toast('Link copied'),()=>{i.select();toast('Select and copy the link')})}catch(e){i.select()}return}
  if(D.offrm){const bb=book();save('settings',{...bb,id:'booking',daysOff:bb.daysOff.filter(x=>x!==D.offrm)});return}
  if(D.savebk!==undefined){const bb=book(),hrs=DAYN.map((d,i)=>({on:$(`[data-hon="${i}"]`).checked?1:0,o:$(`[data-ho="${i}"]`).value||'10:00',c:$(`[data-hc="${i}"]`).value||'19:00'}));
-  save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked});
+  save('settings',{...bb,id:'booking',hours:hrs,slot:num($('#bslot').value),open:$('#bopen').checked,auto:$('#bauto').checked});
   save('settings',{...biz(),id:'main',name:$('#bzn').value.trim(),phone:$('#bzp').value.trim(),address:$('#bza').value.trim()});toast('Settings saved');return}
  if(D.stf){stFilter=D.stf;render();return}
  if(D.recv!==undefined){receiveWig();return}
@@ -623,7 +625,7 @@ function startSync(){
  const go=x=>{db=x;
   x.onUser(u=>{if(!u){$('#login').classList.add('on');return}
    $('#login').classList.remove('on');$('#acct').hidden=false;$('#who').textContent=u.email;for(const k in S)S[k]={};render();
-   for(const col of ['clients','wigs','appts','services','people','sendouts','settings','requests'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render();pubLater()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
+   for(const col of ['clients','wigs','appts','services','people','sendouts','settings','requests'])x.listen(col,o=>{S[col]=o;$('#note').textContent='';render();pubLater();if(col==='requests'||col==='settings')autoAccept()},()=>{$('#note').textContent='This account is not allowed to see the shop data.'})})};
  if(window.FBX)go(window.FBX);else addEventListener('fbready',()=>go(window.FBX),{once:true});
 }
 $('#lf').addEventListener('submit',async e=>{e.preventDefault();$('#le').textContent='';try{await db.signIn($('#lu').value.trim(),$('#lp').value)}catch(err){$('#le').textContent='Wrong email or password'}});

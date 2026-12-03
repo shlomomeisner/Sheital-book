@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1415">
+<meta name="app-version" content="20261203-1440">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -109,12 +109,21 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 .wtot{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}.lnk{background:none;border:0;padding:0 0 8px;font:600 16px Figtree;color:var(--ink);cursor:pointer;text-align:left}
 .tdb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}.tdb input,.tdb select{min-height:42px}.balbox{display:grid;padding-bottom:6px}.balbox b{font-size:20px;white-space:nowrap}
 @media(max-width:520px){.tdb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mt.stack td{white-space:normal}
 .mt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
 .mt th{background:var(--champ);text-align:left;padding:10px 12px;font-size:13px;white-space:nowrap}.mt td{padding:12px;border-top:1px solid var(--line)}
 .mt .r{text-align:right;white-space:nowrap}.mt .nw{white-space:nowrap}.mt .neg{color:var(--rose)}.mt tbody tr{cursor:pointer}.mt tbody tr:hover{background:var(--bg)}.mt tfoot td{background:var(--champ)}
 .info{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}.info .big{font-size:20px;font-weight:600;color:var(--rose)}.late{color:var(--rose)!important;font-weight:600}
 .slot.off{opacity:.55;border-style:dashed}
 .scroll{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%}
+.adv{display:none}body.showadv .adv{display:inline-block}nav .more{color:var(--rose)}
+.opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:8px}.opt{display:grid;grid-template-columns:26px minmax(0,1fr) auto;gap:10px;align-items:center;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:12px;padding:10px 12px;min-height:50px;font:inherit;color:var(--ink);cursor:pointer}
+.opt .ck{width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:grid;place-items:center;font-weight:700;color:#fff}.opt.on{border-color:var(--rose)}.opt.on .ck{background:var(--rose);border-color:var(--rose)}
+.tally{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px;background:var(--champ);border-radius:14px;padding:12px 14px}.tally span{display:block;font-size:13px;color:var(--mute)}.tally b{font-size:20px}.tally .tt b{font-size:24px}
+.balbig{display:flex;justify-content:space-between;align-items:center;margin-top:12px;border:2px solid var(--ok);border-radius:14px;padding:12px 16px}.balbig span{font-weight:600}.balbig b{font:400 30px "DM Serif Display",serif;color:var(--ok)}.balbig.owe{border-color:var(--rose)}.balbig.owe b{color:var(--rose)}
+@media(max-width:600px){.ord thead{display:none}.ord,.ord tbody,.ord tr,.ord td{display:block;width:100%}.ord tr{border-top:1px solid var(--line);padding:10px 14px}.ord td{border:0!important;padding:3px 0!important;text-align:right!important;display:flex;justify-content:space-between;gap:12px}.ord td::before{color:var(--mute);font-size:13px;text-align:left}.ord td:nth-child(1)::before{content:'Date'}.ord td:nth-child(2)::before{content:'Client'}.ord td:nth-child(3)::before{content:'Wig brand'}.ord td:nth-child(4)::before{content:'Code'}.ord td:nth-child(5)::before{content:'Services'}.ord td:nth-child(6)::before{content:'Total'}.ord td:nth-child(7)::before{content:'Deposit'}.ord td:nth-child(8)::before{content:'Balance'}.ord td[colspan]::before{content:none}}
+.ord .owe{color:var(--rose)}.ord .paid{color:var(--ok)}.ord tbody tr{cursor:pointer}
+.pl{grid-template-columns:minmax(0,2fr) minmax(0,1fr) auto!important;margin-top:6px}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -147,15 +156,17 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
   <div id="note"></div><div class="sub" style="margin-top:4px" id="acct" hidden><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
 </header>
 <nav id="nav">
-  <button data-v="today" class="on">Today</button>
-  <button data-v="stock">Stock</button>
-  <button data-v="wigs">Wigs</button>
-  <button data-v="clients">Clients</button>
-  <button data-v="book">Calendar</button>
-  <button data-v="sheet">Sheet</button>
-  <button data-v="out">Sent out</button>
-  <button data-v="money">Money</button>
-  <button data-v="admin">Settings</button>
+  <button data-v="orders" class="on">Orders</button>
+  <button data-v="clients" class="adv0">Clients</button>
+  <button data-v="book" class="adv0">Calendar</button>
+  <button data-v="money" class="adv0">Money</button>
+  <button data-moretabs class="more">More ▾</button>
+  <button data-v="today" class="adv">Today</button>
+  <button data-v="stock" class="adv">Stock</button>
+  <button data-v="wigs" class="adv">Wigs</button>
+  <button data-v="sheet" class="adv">Sheet</button>
+  <button data-v="out" class="adv">Sent out</button>
+  <button data-v="admin" class="adv">Settings</button>
 </nav>
 <main id="main"></main>
 <div id="ov"><div class="sheet" id="sheet"></div></div>
@@ -166,7 +177,7 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
 <script>
 {
 const S={clients:{},wigs:{},appts:{},services:{},people:{},sendouts:{},settings:{},requests:{}};
-let db=null,view='today',wigFilter='All',wigSort='new',q='',bookDate=null,canWrite=true;
+let db=null,view='orders',oq='',wigFilter='All',wigSort='new',q='',bookDate=null,canWrite=true;
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const pad=n=>String(n).padStart(2,'0');
@@ -209,6 +220,10 @@ function svcEditor(){const sv=Object.values(S.services).sort((a,b)=>a.name.local
  return `<div class="sub" style="margin-bottom:8px">Each service with its price and how long it takes. Checked ones show on the client booking page, where clients pick what they need.</div>
  <div class="list">${sv.length?`<div class="svh"><span>Service</span><span>Price $</span><span>Minutes</span><span>Online</span><span></span></div>`:''}${sv.map(v=>`<div class="row svr" style="cursor:default"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Service"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" aria-label="Price"><input type="number" inputmode="numeric" data-sv="${esc(v.id)}" data-k="mins" value="${esc(v.mins??'')}" placeholder="${num(book().slot)||30}" aria-label="Minutes"><input type="checkbox" data-sv="${esc(v.id)}" data-k="online" ${v.online!==false?'checked':''} style="width:24px;min-height:24px;justify-self:center" aria-label="Show online"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')||'<div class="empty">No services yet — add them below (cut, wash &amp; set, color…)</div>'}</div>
  <div class="add svr"><input id="svn" placeholder="Service (e.g. Cut)"><input id="svp" type="number" inputmode="decimal" placeholder="Price"><input id="svm" type="number" inputmode="numeric" placeholder="Minutes"><span></span><button class="btn sm" data-addsv>Add</button></div>`}
+const CATS=[['Color','Color jobs'],['Cap','Cap services']];
+const SUGG={Color:['Full Color','Highlights','Lowlights','Rooting'],Cap:['Baby hair','Cap extension']};
+const svcOf=c=>Object.values(S.services).filter(v=>v.cat===c).sort((a,b)=>a.name.localeCompare(b.name));
+const svcNames=w=>(w.repairs||[]).map(r=>r.work).join(', ');
 const reqRow=r=>`<div class="row" style="grid-template-columns:minmax(0,1fr) auto;cursor:default"><div><div class="t">${esc(r.name)} · ${esc(fdate(r.date))} ${esc(ftime(r.time))}</div><div class="m">${esc([(r.services&&r.services.length?r.services.join(', '):r.type),num(r.mins)?r.mins+' min':'',num(r.total)?'about '+$$(num(r.total)):'',r.phone,r.notes].filter(Boolean).join(' · '))}</div></div><div style="display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end"><button class="btn sm" data-racc="${esc(r.id)}">Accept</button><button class="btn ghost sm" data-rdec="${esc(r.id)}">Decline</button></div></div>`;
 const nextInv=()=>Math.max(1000,...Object.values(S.wigs).map(w=>num(w.invNo)))+1;
 const logW=(w,type,note,amt)=>{w.log=[...(w.log||[]),{date:today(),type,note:note||'',amt:amt||0}]};
@@ -264,6 +279,7 @@ function apptRow(a,showDate){const c=client(a.client);
 
 function render(){
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
+ {let a=false;try{a=localStorage.getItem('sb_adv')==='1'}catch(e){}if(['today','stock','wigs','sheet','out','admin'].includes(view))a=true;document.body.classList.toggle('showadv',a);const mb=$('#nav .more');if(mb)mb.textContent=a?'Less ▴':'More ▾'}
  {const nb=$('#nav'),on=$('#nav .on');if(nb&&on&&(on.offsetLeft<nb.scrollLeft||on.offsetLeft+on.offsetWidth>nb.scrollLeft+nb.clientWidth))nb.scrollLeft=on.offsetLeft-nb.clientWidth/2+on.offsetWidth/2}
  const W=Object.values(S.wigs),m=$('#main');let h='';
  if(view==='today'){
@@ -327,6 +343,16 @@ function render(){
   <div class="sub" style="margin-bottom:10px">${esc(fdate(bookDate))} — tap an open time to book it</div>
   <div class="slots">${slots.map(t=>{const a=taken[t];return a?`<button class="slot taken" data-appt="${esc(a._req?"r_"+a.id:a.id)}">${esc(ftime(t))}<small>${esc(a._req?a.name:client(a.client).name)}</small></button>`:`<button class="slot ${openSet.has(t)?'':'off'}" data-slot="${t}">${esc(ftime(t))}<small>${openSet.has(t)?'Open':'After hours'}</small></button>`}).join('')}</div>`;
   h+=`<h2>All upcoming</h2><div class="list">${upcoming().map(a=>apptRow(a,1)).join('')||'<div class="empty">Nothing booked yet</div>'}</div>`;
+ }
+ if(view==='orders'){
+  const ql=oq.toLowerCase().trim();
+  const ords=Object.values(S.wigs).filter(w=>w.client).filter(w=>!ql||[client(w.client).name,w.line,w.color,w.num,w.serial,svcNames(w)].join(' ').toLowerCase().includes(ql)).sort((a,b)=>(b.bought||'').localeCompare(a.bought||''));
+  const sum=k=>ords.reduce((a,w)=>a+k(w),0);
+  h+=`<div class="tools"><input id="oq" placeholder="Search name, brand, code…" value="${esc(oq)}" inputmode="search"><button class="btn" data-neword>+ New order</button><button class="btn ghost" data-prices>Price list</button></div>
+  <div class="stats"><div class="stat"><b>${ords.length}</b><span>Orders</span></div><div class="stat"><b>${$$(sum(total))}</b><span>Total</span></div><div class="stat"><b>${$$(sum(w=>paid(w)))}</b><span>Paid</span></div><div class="stat money"><b>${$$(sum(owes))}</b><span>Balance owed</span></div></div>
+  <div class="scroll" style="margin-top:14px"><table class="mt stack ord"><thead><tr><th>Date</th><th>Client</th><th>Wig brand</th><th>Code</th><th>Services</th><th class="r">Total</th><th class="r">Deposit</th><th class="r">Balance</th></tr></thead><tbody>
+  ${ords.map(w=>{const l=left(w);return `<tr data-ord="${esc(w.id)}"><td class="nw">${esc(fdate(w.bought))}</td><td><b>${esc(client(w.client).name)}</b></td><td>${esc(w.line||'')}</td><td>${esc(w.color||'')}</td><td>${esc(svcNames(w))}</td><td class="r">${$$(total(w))}</td><td class="r">${$$(num(w.deposit))}</td><td class="r"><b class="${l>0.5?'owe':'paid'}">${l>0.5?$$(l):l<-0.5?'Credit '+$$(-l):'Paid'}</b></td></tr>`}).join('')||`<tr><td colspan="8" class="sub" style="padding:20px">${ql?'Nothing found':'No orders yet — tap + New order'}</td></tr>`}
+  </tbody></table></div>`;
  }
  if(view==='admin'){
   const b=book(),bz=biz(),link=location.origin+location.pathname.replace(/index\.html$/,'').replace(/\/?$/,'/')+'book.html';
@@ -468,6 +494,35 @@ function keepOut(){const o=read();const nn=$('#npn');if(nn){bd._nn=nn.value;bd._
 function reOut(){keepOut();const s=$('#sheet').scrollTop;editOut(bd);$('#sheet').scrollTop=s}
 function fromStock(cid){const st=Object.values(S.wigs).filter(w=>w.status==='In stock').sort((a,b)=>String(a.num||a.serial||'').localeCompare(String(b.num||b.serial||''),undefined,{numeric:true}));
  open(hd('Give '+client(cid).name+' a wig from stock')+`<input id="fsq" placeholder="Type serial # or wig #…" inputmode="search" style="margin-bottom:10px"><div class="list" id="fsl">${st.map(w=>`<button class="row fsr" data-fs="${esc(w.id)}" data-c="${esc(cid)}" data-txt="${esc([w.num,w.serial,w.company,w.color].join(' ').toLowerCase())}" style="grid-template-columns:minmax(0,1fr) auto"><span><b>${esc(wdesc(w)||'Wig')}</b></span><b>${$$(num(w.price))}</b></button>`).join('')||'<div class="empty">Nothing in stock — add wigs in the Stock tab</div>'}</div>`)}
+let od=null;
+function editOrder(w){od=w?JSON.parse(JSON.stringify(w)):{id:uid(),client:'',bought:today(),line:'',color:'',price:'',deposit:'',depMethod:'Cash',repairs:[],payments:[],status:'With client',where:'With client',type:'Sheitel'};drawOrder()}
+function drawOrder(){const d=od,isNew=!S.wigs[d.id],cn=d.client?client(d.client).name:(d._cname||'');
+ const svT=(d.repairs||[]).reduce((a,r)=>a+num(r.cost),0),tot=num(d.price)+svT,pay=(d.payments||[]).reduce((a,p)=>a+num(p.amt),0),bal=tot-num(d.deposit)-pay;
+ const has=n=>(d.repairs||[]).find(r=>r.work===n);
+ const grp=([c,lab])=>{const L=svcOf(c);return `<div class="sec"><div class="hd" style="margin:0 0 6px"><h3>${lab}</h3></div>${L.length?`<div class="opts">${L.map(v=>{const r=has(v.name);return `<button type="button" class="opt ${r?'on':''}" data-otog="${esc(v.name)}" data-p="${esc(num(v.price))}" data-c="${c}"><span class="ck">${r?'✓':''}</span><span>${esc(v.name)}</span><b>${$$(r?num(r.cost):num(v.price))}</b></button>`}).join('')}</div>`:`<div class="sub">No ${lab.toLowerCase()} yet. <button class="chip" data-prices>Add them to the price list</button></div>`}</div>`};
+ const others=(d.repairs||[]).filter(r=>!Object.values(S.services).some(v=>v.name===r.work&&(v.cat==='Color'||v.cat==='Cap')));
+ open(hd(isNew?'New order':'Order · '+cn)+`<div class="grid">
+ <label class="full">Client name<input id="o_c" list="o_cl" value="${esc(cn)}" placeholder="Type the client's name" autocomplete="off"><datalist id="o_cl">${byName().map(c=>`<option value="${esc(c.name)}">`).join('')}</datalist></label>
+ <label>Date<input id="o_d" type="date" value="${esc(d.bought||today())}"></label>
+ <label>Wig brand<input id="o_b" list="o_bl" value="${esc(d.line||'')}" placeholder="e.g. Delia"><datalist id="o_bl">${lines().map(l=>`<option value="${esc(l)}">`).join('')}</datalist></label>
+ <label>Wig code<input id="o_k" value="${esc(d.color||'')}" placeholder="e.g. 42"></label>
+ <label>Wig price ($)<input id="o_p" type="number" inputmode="decimal" value="${esc(d.price||'')}" placeholder="0"></label></div>
+ ${CATS.map(grp).join('')}
+ ${others.length?`<div class="sec"><h3>Other services</h3>${others.map(r=>`<div class="mini"><span>${esc(r.work)}</span><b>${$$(num(r.cost))}</b></div>`).join('')}</div>`:''}
+ <div class="tally"><div><span>Wig</span><b id="t_w">${$$(num(d.price))}</b></div><div><span>Services</span><b>${$$(svT)}</b></div><div class="tt"><span>Total</span><b id="t_t">${$$(tot)}</b></div></div>
+ <div class="grid" style="margin-top:12px"><label>Deposit ($)<input id="o_dep" type="number" inputmode="decimal" value="${esc(d.deposit||'')}" placeholder="0"></label><label>Paid by<select id="o_dm">${METHODS.map(m=>`<option ${m===(d.depMethod||'Cash')?'selected':''}>${m}</option>`).join('')}</select></label></div>
+ ${pay?`<div class="sub" style="margin-top:6px">Paid after deposit: ${$$(pay)}</div>`:''}
+ <div class="balbig ${bal>0.5?'owe':''}"><span>Balance</span><b id="t_b">${bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full'}</b></div>
+ ${isNew?'':`<div class="sec"><h3>Add a payment</h3><div class="add" style="grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto"><input id="o_pa" type="number" inputmode="decimal" placeholder="Amount"><select id="o_pm">${METHODS.map(m=>`<option>${m}</option>`).join('')}</select><button class="btn sm" data-opay>Add</button></div></div>`}
+ <div class="foot">${isNew?'<span></span>':`<button class="btn danger" data-odel="${esc(d.id)}">Delete</button>`}<button class="btn" data-osave>Save</button></div>`)}
+function keepOrder(){const g=id=>{const e=$('#'+id);return e?e.value:''};od._cname=g('o_c').trim();od.bought=g('o_d')||today();od.line=g('o_b').trim();od.color=g('o_k').trim();od.price=num(g('o_p'));od.deposit=num(g('o_dep'));od.depMethod=g('o_dm')||'Cash'}
+function liveOrder(){if(!od||!$('#o_p'))return;const svT=(od.repairs||[]).reduce((a,r)=>a+num(r.cost),0),p=num($('#o_p').value),tot=p+svT,pay=(od.payments||[]).reduce((a,x)=>a+num(x.amt),0),bal=tot-num($('#o_dep').value)-pay;
+ $('#t_w').textContent=$$(p);$('#t_t').textContent=$$(tot);$('#t_b').textContent=bal<-0.5?'Credit '+$$(-bal):bal>0.5?$$(bal):'Paid in full';$('#t_b').parentElement.classList.toggle('owe',bal>0.5)}
+function priceList(back){open(hd('Price list')+`<div class="sub" style="margin-bottom:10px">Your color jobs and cap services with their prices. Changes save as you type.</div>
+ ${CATS.map(([c,lab])=>{const L=svcOf(c),miss=SUGG[c].filter(n=>!Object.values(S.services).some(v=>v.name.toLowerCase()===n.toLowerCase()));return `<div class="sec"><h3>${lab}</h3>${L.map(v=>`<div class="add pl"><input data-sv="${esc(v.id)}" data-k="name" value="${esc(v.name)}" aria-label="Name"><input type="number" inputmode="decimal" data-sv="${esc(v.id)}" data-k="price" value="${esc(v.price)}" placeholder="Price $" aria-label="Price"><button class="chip" data-rmsv="${esc(v.id)}">×</button></div>`).join('')}
+  <div class="add pl"><input id="pn_${c}" placeholder="Add ${c==='Color'?'a color job':'a cap service'}"><input id="pp_${c}" type="number" inputmode="decimal" placeholder="Price $"><button class="btn sm" data-pladd="${c}">Add</button></div>
+  ${miss.length?`<div class="tools" style="margin-top:6px"><span class="sub">Quick add:</span>${miss.map(n=>`<button class="chip" data-plq="${c}" data-n="${esc(n)}">+ ${esc(n)}</button>`).join('')}</div>`:''}</div>`}).join('')}
+ <div class="foot"><span></span><button class="btn" ${back?'data-plback':'data-close'}>Done</button></div>`);priceList.back=back}
 function receiveWig(){open(hd('Receive wig into stock')+`<div class="grid"><label>Section<select name="line">${[['','—'],...lines().map(l=>[l,l]),['__new','+ New section']].map(([v,t])=>`<option value="${esc(v)}" ${v===((secF!=='All'&&secF!=='none'?secF:'')||'')?'selected':''}>${esc(t)}</option>`).join('')}</select></label><label class="nl" style="display:none">New section name<input name="newline"></label>${field('num','Wig number','')}${field('serial','Serial #','')}${field('company','Company','')}${field('color','Color code','')}${field('length','Length','')}${field('type','Type','Sheitel',0,TYPES)}${field('supplier','Bought from','')}${field('cost','What I paid ($)','','number')}${field('price','Selling price ($)','','number')}${field('received','Received on',today(),'date')}${field('notes','Notes','','area',0,'full')}</div>
  <div class="foot"><button class="btn ghost" data-recvsave="more">Save &amp; add another</button><button class="btn" data-recvsave="done">Save</button></div>`)}
 function sellWig(w){const c=clientOpts();open(hd('Sell '+(w.num?'#'+w.num:'wig'))+`<div class="sub" style="margin-bottom:10px">${esc(wdesc(w))}</div><div class="grid">${field('client','Sold to',w.client||'',0,c,'full')}<label class="full" id="nc" style="display:none">New client name<input name="newclient"></label>
@@ -614,6 +669,8 @@ document.addEventListener('change',e=>{if(e.target.id==='mday'&&e.target.value){
 document.addEventListener('input',e=>{if(e.target.id!=='fsq')return;const q=e.target.value.toLowerCase().trim();document.querySelectorAll('.fsr').forEach(r=>r.style.display=!q||r.dataset.txt.includes(q)?'':'none')});
 document.addEventListener('change',e=>{if(e.target.name==='line'){const n=e.target.closest('#sheet').querySelector('.nl');if(n)n.style.display=e.target.value==='__new'?'grid':'none'}});
 document.addEventListener('change',e=>{if(view==='admin'&&e.target.closest('main')&&['bzn','bzp','bza','bslot','bopen','bauto'].includes(e.target.id)||e.target.matches('[data-hon],[data-ho],[data-hc]'))saveSettings()});
+document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-ord]');if(tr&&S.wigs[tr.dataset.ord])editOrder(S.wigs[tr.dataset.ord])});
+document.addEventListener('input',e=>{if(['o_p','o_dep'].includes(e.target.id))liveOrder();if(e.target.id==='oq'){oq=e.target.value;render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -632,6 +689,17 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.stf){stFilter=D.stf;render();return}
  if(D.fromstock){fromStock(D.fromstock);return}
  if(D.fs){const w=S.wigs[D.fs];if(w)sellWig({...w,client:D.c});return}
+ if(D.moretabs!==undefined){let a=false;try{a=localStorage.getItem('sb_adv')==='1'}catch(e){}try{localStorage.setItem('sb_adv',a?'0':'1')}catch(e){}if(a&&['today','stock','wigs','sheet','out','admin'].includes(view))view='orders';render();return}
+ if(D.neword!==undefined){editOrder();return}
+ if(D.prices!==undefined){if($('#o_c')){keepOrder();priceList(true)}else priceList(false);return}
+ if(D.plback!==undefined){drawOrder();return}
+ if(D.pladd){const n=$('#pn_'+D.pladd).value.trim();if(!n){toast('Type the name');return}save('services',{id:uid(),name:n,price:num($('#pp_'+D.pladd).value),cat:D.pladd,online:false});setTimeout(()=>priceList(priceList.back),30);return}
+ if(D.plq){save('services',{id:uid(),name:D.n,price:'',cat:D.plq,online:false});setTimeout(()=>priceList(priceList.back),30);return}
+ if(D.otog){keepOrder();const i=(od.repairs||[]).findIndex(r=>r.work===D.otog);if(i>=0)od.repairs.splice(i,1);else od.repairs=[...(od.repairs||[]),{work:D.otog,cost:num(D.p),cat:D.c,date:od.bought||today(),done:false}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;return}
+ if(D.opay!==undefined){keepOrder();const a=num($('#o_pa').value);if(!a){toast('Enter an amount');return}od.payments=[...(od.payments||[]),{amt:a,method:$('#o_pm').value,date:today()}];const st=$('#sheet').scrollTop;drawOrder();$('#sheet').scrollTop=st;toast('Payment added — tap Save');return}
+ if(D.osave!==undefined){keepOrder();const n=od._cname;if(!n){toast("Type the client's name");return}let c=byName().find(c=>c.name.toLowerCase()===n.toLowerCase());if(!c){c={id:uid(),name:n};save('clients',c)}
+  if(od.line)addLine(od.line);const w={...od,client:c.id};delete w._cname;if(num(w.deposit)&&!w.depDate)w.depDate=w.bought;save('wigs',w);close();toast('Order saved');od=null;return}
+ if(D.odel){if(b.textContent!=='Tap again to delete'){b.textContent='Tap again to delete';return}del('wigs',D.odel);close();od=null;return}
  if(D.recv!==undefined){receiveWig();return}
  if(D.recvsave){const o=read();if(!o.num&&!o.serial&&!o.color){toast('Type the wig number or serial');return}const w={id:uid(),client:'',status:'In stock',where:'In shop',line:lineFrom(o),num:o.num,serial:o.serial,company:o.company,color:o.color,length:o.length,type:o.type,supplier:o.supplier,cost:num(o.cost),price:num(o.price),received:o.received||today(),bought:o.received||today(),notes:o.notes,payments:[],repairs:[]};logW(w,'Received',o.supplier?'from '+o.supplier:'',num(o.cost));save('wigs',w);toast('Added to stock');if(D.recvsave==='more')receiveWig();else close();return}
  if(D.sell){sellWig(S.wigs[D.sell]);return}
@@ -676,7 +744,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.csa!==undefined){const id=curClient(),work=$('#csw').value.trim();if(!work){toast('Type the service');return}const wid=pickWig($('#csvc'));updWig(wid,w=>{w.repairs=[...(w.repairs||[]),{work,cost:num($('#csc').value),date:$('#csd').value||today(),done:false}];if(/repair|re-?knot|fix|lace|patch/i.test(work))w.status='In for repair'});toast('Service added');reClient(id);return}
  if(D.csr){if(b.textContent!=='Remove?'){b.textContent='Remove?';return}const id=curClient();updWig(D.csr,w=>w.repairs.splice(+D.i,1));reClient(id);return}
  if(D.addsv!==undefined){const n=$('#svn').value.trim();if(!n){toast('Type the service name');return}save('services',{id:uid(),name:n,price:num($('#svp').value),mins:num($('#svm').value)||'',online:true});toast('Price added');return}
- if(D.rmsv){if(b.textContent!=='Delete?'){b.textContent='Delete?';return}del('services',D.rmsv);return}
+ if(D.rmsv){if(b.textContent!=='Delete?'){b.textContent='Delete?';return}del('services',D.rmsv);if($('#pn_Color'))setTimeout(()=>priceList(priceList.back),30);return}
  if(D.sort){wigSort=D.sort;render();return}
  if(D.slot){editAppt(null,{date:bookDate,time:D.slot});return}
  if(D.new==='client'){editClient();return}

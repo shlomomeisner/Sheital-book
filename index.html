@@ -102,11 +102,14 @@ label{display:grid;gap:4px;font-size:13px;color:var(--mute);font-weight:600}
 @media print{body>*{display:none!important}#ov{display:block!important;position:static;background:none;padding:0}#ov .sheet{max-height:none;box-shadow:none;width:100%;border-radius:0}.noprint{display:none!important}#invoice{color:#000}}
 .daybar{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:end;margin:12px 0}@media(max-width:520px){.daybar{grid-template-columns:minmax(0,1fr)}}
 .hrs{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) minmax(0,1fr)}
-.svr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px auto}.svh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px 44px;gap:8px;padding:0 17px;font-size:12px;color:var(--mute);font-weight:600}
-@media(max-width:520px){.svr{grid-template-columns:minmax(0,1fr) 70px 64px 34px auto}.svh{grid-template-columns:minmax(0,1fr) 70px 64px 34px 44px}}
+.svr,.add.svr{grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px auto}.svh{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr) 54px 44px;gap:8px;padding:0 17px;font-size:12px;color:var(--mute);font-weight:600}
+@media(max-width:520px){.svr,.add.svr{grid-template-columns:minmax(0,1fr) 70px 64px 34px auto}.svh{grid-template-columns:minmax(0,1fr) 70px 64px 34px 44px}}
 .wtot{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px;background:var(--card)}.lnk{background:none;border:0;padding:0 0 8px;font:600 16px Figtree;color:var(--ink);cursor:pointer;text-align:left}
 .tdb{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:end}.tdb input,.tdb select{min-height:42px}.balbox{display:grid;padding-bottom:6px}.balbox b{font-size:20px;white-space:nowrap}
 @media(max-width:520px){.tdb{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.mt{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden;font-size:15px}
+.mt th{background:var(--champ);text-align:left;padding:10px 12px;font-size:13px;white-space:nowrap}.mt td{padding:12px;border-top:1px solid var(--line)}
+.mt .r{text-align:right;white-space:nowrap}.mt .nw{white-space:nowrap}.mt .neg{color:var(--rose)}.mt tbody tr{cursor:pointer}.mt tbody tr:hover{background:var(--bg)}.mt tfoot td{background:var(--champ)}
 .sheetwrap{border:1px solid var(--line);border-radius:14px;background:var(--card)}
 table.sheet{border-collapse:collapse;min-width:1100px;width:100%;font-size:14px}
 table.sheet th{position:sticky;top:0;background:var(--champ);text-align:left;font-weight:600;padding:10px 8px;white-space:nowrap;font-size:13px}
@@ -173,7 +176,7 @@ const WHERE=['In shop','With client','At manufacturer','At stylist','Other'];
 const TYPES=['Sheitel','Fall','Band fall','Topper','Other'];
 const DOING=['Full Color','Highlights','Lowlights','Rooting','Baby hair','Cap extension'];
 const MYPEOPLE=['Irene','Dafna','Deborah b','Devorah w','Miri'];
-let shFilter='All',calM=null,stFilter='In stock',stQ='';
+let mPer='day',mDay=null,shFilter='All',calM=null,stFilter='In stock',stQ='';
 const biz=()=>S.settings.main||{};
 const DAYN=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const DEFH=[{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'19:00'},{on:1,o:'10:00',c:'13:00'},{on:0,o:'10:00',c:'19:00'}];
@@ -215,7 +218,7 @@ const openOut=()=>Object.values(S.sendouts).filter(b=>(b.items||[]).some(i=>!i.b
 function outFor(wid){for(const b of openOut())for(const i of b.items||[])if(i.wig===wid&&!i.back)return b;return null}
 const ATYPES=['Consultation','Fitting','Pickup','Wash & set','Repair drop-off','Repair pickup','Other'];
 const METHODS=['Cash','Card','Zelle','Check','Other'];
-bookDate=today();
+bookDate=today();mDay=today();
 
 function toast(m){const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>t.classList.remove('on'),1800)}
 function local(){try{localStorage.setItem('sheitelbook',JSON.stringify(S))}catch(e){}}
@@ -364,14 +367,21 @@ function render(){
   <h2>Came back</h2><div class="list">${done.slice(0,30).map(outRow).join('')||'<div class="empty">Nothing yet</div>'}</div>`;
  }
  if(view==='money'){
-  const pays=W.flatMap(w=>[...(num(w.deposit)?[{amt:num(w.deposit),method:w.depMethod||'Cash',date:w.depDate||w.sentDate||w.soldDate||w.bought,w}]:[]),...(w.payments||[]).map(p=>({...p,w}))]),mo=today().slice(0,7);
-  const by=list=>{const o={};METHODS.forEach(m=>o[m]=0);list.forEach(p=>o[p.method||'Other']=(o[p.method||'Other']||0)+num(p.amt));return o};
-  const tm=pays.filter(p=>(p.date||'').startsWith(mo)),bm=by(tm),ba=by(pays);
-  const sumv=o=>Object.values(o).reduce((a,b)=>a+b,0);
+  const pays=W.flatMap(w=>[...(num(w.deposit)?[{amt:num(w.deposit),method:w.depMethod||'Cash',date:w.depDate||w.sentDate||w.soldDate||w.bought,w,dep:1}]:[]),...(w.payments||[]).map(p=>({...p,w}))]).filter(p=>p.date);
+  const t=today(),d0=new Date();const wk=new Date(d0);wk.setDate(d0.getDate()-d0.getDay());const wks=wk.getFullYear()+'-'+pad(wk.getMonth()+1)+'-'+pad(wk.getDate());
+  const inP=d=>mPer==='day'?d===mDay:mPer==='week'?d>=wks&&d<=t:mPer==='month'?d.startsWith(t.slice(0,7)):true;
+  const sel=pays.filter(p=>inP(p.date)).sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  const sum=l=>l.reduce((a,p)=>a+num(p.amt),0);
+  const byDay={};sel.forEach(p=>(byDay[p.date]=byDay[p.date]||[]).push(p));
   const owe=byName().map(c=>{const cw=W.filter(w=>w.client===c.id);return{c,o:cw.reduce((a,w)=>a+Math.max(0,left(w)),0),t:cw.reduce((a,w)=>a+total(w),0),p:cw.reduce((a,w)=>a+paid(w),0)}}).filter(x=>x.o>0.5).sort((a,b)=>b.o-a.o);
-  h+=`<div class="stats"><div class="stat money"><b>${$$(sumv(bm))}</b><span>Collected this month</span></div><div class="stat"><b>${$$(sumv(ba))}</b><span>Collected all time</span></div><div class="stat money"><b>${$$(owe.reduce((a,x)=>a+x.o,0))}</b><span>Still owed</span></div><div class="stat"><b>${owe.length}</b><span>Clients who owe</span></div></div>
-  <h2>How they paid</h2><div class="list"><div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><b>Method</b><b class="money">This month</b><b class="money">All time</b></div>
-  ${METHODS.map(m=>`<div class="row" style="cursor:default;grid-template-columns:minmax(0,1fr) auto auto"><span>${m}</span><span class="money">${$$(bm[m]||0)}</span><span class="money">${$$(ba[m]||0)}</span></div>`).join('')}</div>
+  const per={day:fdate(mDay),week:'This week',month:'This month',all:'All time'}[mPer];
+  h+=`<div class="tools">${[['day','Day'],['week','This week'],['month','This month'],['all','All time']].map(([k,l])=>`<button class="chip ${mPer===k?'on':''}" data-mp="${k}">${l}</button>`).join('')}<label style="flex:0 1 190px">Pick a day<input type="date" id="mday" value="${esc(mDay)}"></label></div>
+  <div class="stats"><div class="stat money"><b>${$$(sum(sel))}</b><span>Collected · ${esc(per)}</span></div><div class="stat"><b>${sel.length}</b><span>Payments · ${esc(per)}</span></div><div class="stat money"><b>${$$(owe.reduce((a,x)=>a+x.o,0))}</b><span>Still owed (everyone)</span></div><div class="stat"><b>${owe.length}</b><span>Clients who owe</span></div></div>
+  <h2>${mPer==='day'?'Who paid on '+esc(fdate(mDay)):'Who paid · '+esc(per)}</h2>
+  <div class="scroll"><table class="mt"><thead><tr>${mPer==='day'?'':'<th>Date</th>'}<th>Client</th><th>For</th><th>How</th><th class="r">Amount</th></tr></thead><tbody>
+  ${sel.map(p=>`<tr data-client="${esc(p.w.client)}">${mPer==='day'?'':`<td class="nw">${esc(fdate(p.date))}</td>`}<td><b>${esc(p.w.client?client(p.w.client).name:'—')}</b></td><td>${esc(((p.w.num?'#'+p.w.num+' ':'')+(p.w.type||'Wig'))+(p.dep?' · deposit':num(p.amt)<0?' · refund':''))}</td><td>${esc(p.method||'')}</td><td class="r ${num(p.amt)<0?'neg':''}">${$$(num(p.amt))}</td></tr>`).join('')||`<tr><td colspan="5" class="sub" style="padding:18px">No payments ${mPer==='day'?'on this day':'in this period'}</td></tr>`}
+  </tbody>${sel.length?`<tfoot><tr><td colspan="${mPer==='day'?3:4}"><b>Total</b> <span class="sub">${METHODS.map(m=>[m,sum(sel.filter(p=>(p.method||'Other')===m))]).filter(x=>x[1]).map(([m,v])=>m+' '+$$(v)).join(' · ')}</span></td><td class="r"><b>${$$(sum(sel))}</b></td></tr></tfoot>`:''}</table></div>
+  ${mPer!=='day'?`<h2>Day by day</h2><div class="scroll"><table class="mt"><thead><tr><th>Day</th>${METHODS.map(m=>`<th class="r">${m}</th>`).join('')}<th class="r">Total</th></tr></thead><tbody>${Object.keys(byDay).sort().reverse().map(d=>`<tr data-mdd="${d}"><td class="nw"><b>${esc(fdate(d))}</b></td>${METHODS.map(m=>{const v=sum(byDay[d].filter(p=>(p.method||'Other')===m));return `<td class="r">${v?$$(v):'<span class="sub">—</span>'}</td>`}).join('')}<td class="r"><b>${$$(sum(byDay[d]))}</b></td></tr>`).join('')||`<tr><td colspan="7" class="sub" style="padding:18px">Nothing yet</td></tr>`}</tbody></table></div><div class="sub" style="margin-top:6px">Tap a day to see who paid.</div>`:''}
   <h2>Who owes</h2><div class="list">${owe.map(x=>`<button class="row" data-client="${esc(x.c.id)}" style="grid-template-columns:minmax(0,1fr) auto"><div><div class="t">${esc(x.c.name)}</div><div class="m">Total ${$$(x.t)} · paid ${$$(x.p)}</div></div><div class="money"><div class="left">${$$(x.o)} owed</div></div></button>`).join('')||'<div class="empty">Nobody owes anything</div>'}</div>
   <h2>Services &amp; prices</h2>${svcEditor()}`;
  }
@@ -557,6 +567,8 @@ document.addEventListener('change',e=>{const t=e.target;
 document.addEventListener('change',e=>{if(e.target.id==='boff'&&e.target.value){const bb=book();save('settings',{...bb,id:'booking',daysOff:[...new Set([...bb.daysOff,e.target.value])]})}});
 document.addEventListener('input',e=>{const t=e.target;if(t.dataset.cw===undefined||t.dataset.k==='depMethod')return;const w=S.wigs[t.dataset.cw];if(!w)return;const tmp={...w,[t.dataset.k]:num(t.value)};const bx=document.querySelector(`[data-bal="${CSS.escape(w.id)}"]`);if(bx)bx.innerHTML=balHtml(tmp);const id=curClient();if(id){const cw=Object.values(S.wigs).filter(x=>x.client===id).map(x=>x.id===w.id?tmp:x);const cs=$('#csum');if(cs)cs.innerHTML=sumHtml(cw)}});
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset.cw===undefined)return;const k=t.dataset.k;updWig(t.dataset.cw,x=>{x[k]=k==='depMethod'?t.value:num(t.value);if(k==='deposit'&&!x.depDate)x.depDate=today()})});
+document.addEventListener('click',e=>{const tr=e.target.closest('tr[data-mdd],tr[data-client]');if(!tr||e.target.closest('button,input,select'))return;if(tr.dataset.mdd){mDay=tr.dataset.mdd;mPer='day';render();scrollTo(0,0)}else if(tr.dataset.client&&S.clients[tr.dataset.client])editClient(S.clients[tr.dataset.client])});
+document.addEventListener('change',e=>{if(e.target.id==='mday'&&e.target.value){mDay=e.target.value;mPer='day';render()}});
 document.addEventListener('keydown',e=>{if(e.key==='Escape')close()});
 document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const D=b.dataset;
  if(D.v){view=D.v;q='';render();scrollTo(0,0);return}
@@ -585,6 +597,7 @@ document.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)r
  if(D.ledger!==undefined){ledger();return}
  if(D.cd){bookDate=D.cd;render();return}
  if(D.cm){const [y,m]=calM.split('-').map(Number),d=new Date(y,m-1+(+D.cm),1);calM=d.getFullYear()+'-'+pad(d.getMonth()+1);render();return}
+ if(D.mp){mPer=D.mp;render();return}
  if(D.shf){shFilter=D.shf;render();return}
  if(D.shadd!==undefined){save('wigs',{id:uid(),client:'',status:'With client',where:'In shop',type:'Sheitel',bought:today(),sentDate:today(),sentTo:shFilter!=='All'&&shFilter!=='none'?shFilter:'',payments:[],repairs:[],doing:[]});return}
  if(D.seedpp!==undefined){MYPEOPLE.forEach(n=>save('people',{id:uid(),name:n,role:'Other'}));toast('Names added');return}

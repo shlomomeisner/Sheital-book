@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="app-version" content="20261203-1735">
+<meta name="app-version" content="20261203-2250">
 <meta http-equiv="Cache-Control" content="no-cache">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sheitel Book</title>
@@ -29,7 +29,7 @@ if(window.CFG&&window.CFG.apiKey){
 }
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Figtree:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 /* VOICE: calm, elegant salon ledger — quick to use between clients
    IDEA: the salon's appointment book + a card for every wig
@@ -171,11 +171,54 @@ table.sheet .bal{font-weight:700;white-space:nowrap;text-align:right;padding-rig
 #toast{position:fixed;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;transition:opacity .2s;z-index:30;pointer-events:none}
 #toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
+
+/* ---- Gen Z clean theme ---- */
+:root{--bg:light-dark(#f7f5f3,#0f0d10);--card:light-dark(#ffffff,#1a171c);--ink:light-dark(#15121a,#f4f0f6);--mute:light-dark(#8a8290,#a49cab);--line:light-dark(#ece8ee,#2a2530);--rose:light-dark(#ff4f8b,#ff6fa0);--champ:light-dark(#f3eff6,#231f28);--ok:light-dark(#12a26b,#4fd6a0);--warn:light-dark(#e07a1f,#ffb066);--shadow:0 1px 2px rgb(20 10 30/.04),0 8px 24px rgb(20 10 30/.06)}
+body,button,input,select,textarea,.hero,.hero2,.mchip,.ocard .on,.ocard .ob,.bigbal b,.stat b,.time,.day b,h1,h2,h3{font-family:"Plus Jakarta Sans",system-ui,-apple-system,sans-serif!important}
+body{letter-spacing:-.01em;background:var(--bg)}
+h1,h2,h3{font-weight:800;letter-spacing:-.03em}h1{font-size:clamp(28px,5vw,38px)}h2{font-size:22px}h3{font-size:19px}
+header{padding-top:24px}.brand{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--mute);margin-bottom:6px}.logo{display:grid;place-items:center;width:28px;height:28px;border-radius:9px;background:linear-gradient(135deg,var(--rose),#ffa36c);color:#fff;font-size:15px}
+nav{background:color-mix(in srgb,var(--bg) 82%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:0;padding:10px max(4vw,16px) 12px}
+nav button{font-weight:600;border-radius:999px;color:var(--mute);background:transparent}
+nav button.on{background:var(--ink);color:var(--bg);box-shadow:var(--shadow)}
+nav .more{color:var(--rose)!important}
+.hero{background:linear-gradient(135deg,var(--rose),#ff8a6b);border-radius:20px;font-weight:800;box-shadow:0 10px 24px -8px color-mix(in srgb,var(--rose) 60%,transparent);transition:transform .12s}
+.hero:active{transform:scale(.97)}
+.hero2{border:1px solid var(--line);background:var(--card);border-radius:20px;box-shadow:var(--shadow);font-weight:700}
+.btn{border-radius:14px;font-weight:700}.btn:not(.ghost):not(.danger){background:var(--rose)}.btn.ghost{background:var(--card);border-color:var(--line)}
+.chip{border-radius:999px;font-weight:600;background:var(--card)}.chip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+input,select,textarea{background:var(--card);border:1px solid var(--line);border-radius:14px}
+input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rose);box-shadow:0 0 0 4px color-mix(in srgb,var(--rose) 18%,transparent)}
+.bigsearch{border:1px solid var(--line)!important;border-radius:18px!important;box-shadow:var(--shadow)}
+.owedline{color:var(--mute);font-weight:600}.owedline b{color:var(--ink);font-weight:800}
+.ocard,.row,.stat,.wtot,.item,.info,.sum,.tally,.slist,.mt,.sheetwrap,.empty,.cday,.slot,.svc,.opt,.mchip{border-radius:20px}
+.ocard{border:1px solid var(--line);box-shadow:var(--shadow);transition:transform .12s}.ocard:active{transform:scale(.98)}
+.ocard .on{font-weight:800;letter-spacing:-.02em}.ocard .ob{font-weight:800;letter-spacing:-.02em}
+.ob.owe{color:var(--rose)}
+.row{background:var(--card);box-shadow:var(--shadow);border-color:var(--line)}
+.stat{background:var(--card);border:1px solid var(--line);box-shadow:var(--shadow)}.stat b{font-weight:800}
+.sum,.tally{background:var(--champ)}
+.sheet{border-radius:28px;box-shadow:0 30px 80px -20px rgb(0 0 0/.35)}
+@media(max-width:600px){.sheet{border-radius:28px 28px 0 0}}
+#ov{background:rgb(15 10 20/.35);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.x{background:var(--champ);border-radius:999px}
+.bigbal{border-width:0;background:color-mix(in srgb,var(--ok) 12%,var(--card))}.bigbal.owe{background:color-mix(in srgb,var(--rose) 10%,var(--card))}.bigbal b{font-weight:800}
+.mchip{border:1px solid var(--line);box-shadow:var(--shadow);font-weight:700}.mchip.on{background:var(--ink);border-color:var(--ink);color:var(--bg)}
+.opt{border:1px solid var(--line);box-shadow:var(--shadow)}.opt.on{border-color:var(--rose);background:color-mix(in srgb,var(--rose) 7%,var(--card))}
+.prog i{height:6px}
+.pill{border-radius:999px;font-weight:700}
+.rbadge{border-radius:999px}
+.slist{background:var(--card)}.slist .tot{background:var(--champ)}
+.mt{box-shadow:var(--shadow)}.mt th{background:var(--champ);font-weight:700}
+#toast{border-radius:999px;font-weight:600;box-shadow:var(--shadow)}
+#login .sheet h1{font-size:34px}
+a{color:var(--rose);font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
 <header>
-  <h1>Sheitel Book</h1>
+  <div class="brand"><span class="logo">✦</span> Sheitel Book</div>
+  <h1 id="greet">Hey!</h1>
   <div id="note"></div><div class="sub adv" style="margin-top:4px" id="acct" hidden><span id="who"></span> <button id="out" class="chip" style="min-height:32px;padding:4px 12px">Sign out</button></div>
 </header>
 <nav id="nav">
@@ -314,6 +357,7 @@ function apptRow(a,showDate){const c=client(a.client);
  <span class="pill ${a.done?'done':''}">${a.done?'Done':esc(a.type||'')}</span></button>`}
 
 function render(){
+ {const g=$('#greet');if(g){const hr=new Date().getHours();g.textContent=(hr<12?'Good morning':hr<17?'Good afternoon':'Good evening')+' ✨'}}
  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===view));
  {let a=false;try{a=localStorage.getItem('sb_adv')==='1'}catch(e){}if(['today','stock','wigs','sheet','out','admin'].includes(view))a=true;document.body.classList.toggle('showadv',a);const mb=$('#nav .more');if(mb)mb.textContent=a?'Less ▴':'More ▾'}
  {const nb=$('#nav'),on=$('#nav .on');if(nb&&on&&(on.offsetLeft<nb.scrollLeft||on.offsetLeft+on.offsetWidth>nb.scrollLeft+nb.clientWidth))nb.scrollLeft=on.offsetLeft-nb.clientWidth/2+on.offsetWidth/2}
